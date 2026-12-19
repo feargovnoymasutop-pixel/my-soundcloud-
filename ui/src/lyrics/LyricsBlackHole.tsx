@@ -70,12 +70,26 @@ void main() {
   float ang = atan(p.y, p.x);
 
   // Deep space background with faint starfield
-  vec3 col = vec3(0.015, 0.016, 0.022);
+  vec3 col = vec3(0.014, 0.015, 0.022);
   float starCell = hash(floor((uv + 2.0) * 150.0));
   if (starCell > 0.9965) {
     float twinkle = 0.65 + 0.35 * sin(u_time * 1.4 + starCell * 900.0);
     col += vec3(0.85, 0.88, 0.95) * smoothstep(0.9965, 1.0, starCell) * twinkle * 0.55;
   }
+
+  // Distant glowing Sun (upper-left cosmic light source balancing the black hole)
+  vec2 sunPos = vec2(-0.56, 0.34);
+  vec2 sp = uv - sunPos;
+  float sr = length(sp);
+  float sunAng = atan(sp.y, sp.x);
+  float sunCore = smoothstep(0.095, 0.045, sr);
+  float sunSurface = fbm(vec2(sr * 18.0 - u_time * 0.14, sunAng * 3.0 + u_time * 0.08));
+  float sunCorona = exp(-sr * 4.8) * (0.48 + 0.25 * sin(sunAng * 6.0 + u_time * 0.45));
+  float sunRays = pow(max(0.0, cos(sunAng * 4.0 + u_time * 0.06)), 10.0) * exp(-sr * 3.2) * 0.14;
+  vec3 sunColor = mix(vec3(1.0, 0.52, 0.18), vec3(1.0, 0.96, 0.84), smoothstep(0.18, 0.9, sunSurface));
+  col += sunColor * sunCore * (1.05 + 0.28 * sunSurface);
+  col += mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.9, 0.65), exp(-sr * 6.0)) * sunCorona;
+  col += vec3(1.0, 0.86, 0.6) * sunRays;
 
   // Gravitational lensing distortion around the event horizon
   float rs = 0.21;
