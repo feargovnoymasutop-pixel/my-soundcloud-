@@ -9,7 +9,7 @@
   width: 100%;
   overflow-y: auto;
   scrollbar-width: none;
-  padding: 16px 36px 24px;
+  padding: 28px 36px 24px;
   contain: layout style;
 }
 
@@ -35,40 +35,49 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  aspect-ratio: 16 / 10.5;
+  aspect-ratio: 16 / 11.4;
   overflow: visible;
 }
 
-.ly-doom-stage {
+.ly-doom-body {
   position: absolute;
-  inset: -12% -10% -6%;
+  left: 50%;
+  top: 0%;
+  transform: translateX(-50%);
+  width: 72%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
   pointer-events: none;
-  overflow: hidden;
-  border-radius: 22px;
-  mask-image: radial-gradient(ellipse 64% 68% at 50% 52%, #000 46%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 64% 68% at 50% 52%, #000 46%, transparent 100%);
   z-index: 1;
+  user-select: none;
 }
 
-.ly-doom-bg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 10%;
-  display: block;
-  filter: contrast(1.1) saturate(0.95) brightness(0.92);
+.ly-art-held-frame {
+  position: relative;
+  z-index: 2;
+  width: 48%;
+  height: 55%;
+  margin-bottom: 1%;
 }
 
-.ly-doom-vignette {
+.ly-doom-grip {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgb(8 8 10 / 0.08) 0%,
-    transparent 30%,
-    rgb(8 8 10 / 0.25) 80%,
-    rgb(8 8 10 / 0.72) 100%
-  );
+  top: 50%;
+  transform: translateY(-48%);
+  width: 26px;
+  height: auto;
+  z-index: 6;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ly-doom-grip.is-left {
+  left: -4px;
+}
+
+.ly-doom-grip.is-right {
+  right: -4px;
 }
 
 .ly-art-box {
@@ -84,16 +93,13 @@
 }
 
 .ly-art-box.is-held {
-  z-index: 2;
-  width: 44%;
-  height: 50%;
-  margin-bottom: 1%;
+  width: 100%;
+  height: 100%;
   border-radius: 14px;
-  background: rgb(16 16 20 / 0.88);
+  background: rgb(16 16 20 / 0.92);
   box-shadow:
-    0 18px 40px rgb(0 0 0 / 0.84),
-    0 0 26px rgb(255 206 135 / 0.2),
-    0 0 0 1px rgb(255 255 255 / 0.22);
+    0 18px 42px rgb(0 0 0 / 0.85),
+    0 0 0 1px rgb(255 255 255 / 0.18);
 }
 
 .ly-art__pill,

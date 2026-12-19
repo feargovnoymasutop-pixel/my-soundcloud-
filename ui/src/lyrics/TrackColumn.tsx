@@ -19,7 +19,9 @@ import { LyricsAudioCard } from './LyricsAudioCard';
 import { LyricsControls } from './LyricsControls';
 import { MediaView } from './MediaView';
 import { TrackWidgets } from './TrackWidgets';
-import doomHolderUrl from './assets/doom-holder.jpg';
+import doomBodyUrl from './assets/doom-body.png';
+import doomGripLeftUrl from './assets/doom-grip-left.png';
+import doomGripRightUrl from './assets/doom-grip-right.png';
 import './TrackColumn.css';
 
 function sameTrack(a: PlayerTrackView | undefined, b: PlayerTrackView | undefined): boolean {
@@ -101,17 +103,16 @@ const TrackArtwork = memo(function TrackArtwork({
   return (
     <>
       <div className={`ly-art-wrap ly-art-wrap--held ${widthClass}`}>
-        <div className="ly-doom-stage" aria-hidden="true">
-          <img
-            src={doomHolderUrl}
-            alt=""
-            draggable={false}
-            decoding="async"
-            className="ly-doom-bg"
-          />
-          <div className="ly-doom-vignette" />
-        </div>
-        <div className="ly-art-box is-held" style={{ opacity: boxOpacity }}>
+        <img
+          src={doomBodyUrl}
+          alt=""
+          draggable={false}
+          decoding="async"
+          aria-hidden="true"
+          className="ly-doom-body"
+        />
+        <div className="ly-art-held-frame">
+          <div className="ly-art-box is-held" style={{ opacity: boxOpacity }}>
           <span className="ly-art__pill" aria-hidden="true">
             ♪ {t('lyNowPlaying')}
           </span>
@@ -178,6 +179,23 @@ const TrackArtwork = memo(function TrackArtwork({
               )}
             </>
           )}
+        </div>
+        <img
+          src={doomGripLeftUrl}
+          alt=""
+          draggable={false}
+          decoding="async"
+          aria-hidden="true"
+          className="ly-doom-grip is-left"
+        />
+        <img
+          src={doomGripRightUrl}
+          alt=""
+          draggable={false}
+          decoding="async"
+          aria-hidden="true"
+          className="ly-doom-grip is-right"
+        />
         </div>
         <VideoLoadMark host="player-cover" className="ly-art__vload" />
         {behind && (
