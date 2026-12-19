@@ -1,0 +1,23 @@
+@import "./acts/StoryShell.css";
+@import "./acts/StoryShared.css";
+@import "./acts/StoryActsOpening.css";
+@import "./acts/StoryActsQuiz.css";
+@import "./acts/StoryActsTops.css";
+@import "./acts/StoryActsDeep.css";
+@import "./acts/StoryActsTwin.css";
+@import "./acts/StoryActsFinale.css";
+@import "./acts/StoryResponsive.css";
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-bar__fill.is-running::after,
+  .rc-act-wrap,
+  .rc-soundtrack.is-live .rc-soundtrack__eq span {
+    animation: none;
+  }
+}
+
+[data-reduce-motion] .rc-bar__fill.is-running::after,
+[data-reduce-motion] .rc-act-wrap,
+[data-reduce-motion] .rc-soundtrack.is-live .rc-soundtrack__eq span {
+  animation: none;
+}

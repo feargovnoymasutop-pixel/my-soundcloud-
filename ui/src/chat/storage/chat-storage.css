@@ -1,0 +1,239 @@
+.ch-sto {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1240px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+
+.ch-sto__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ch-sto__back {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  cursor: pointer;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--ink) / 0.05);
+  color: rgb(var(--ink) / 0.7);
+  transition:
+    background 160ms,
+    color 160ms;
+}
+
+.ch-sto__back:hover {
+  background: rgb(var(--ink) / 0.09);
+  color: rgb(var(--ink) / 0.9);
+}
+
+.ch-sto__title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: rgb(var(--ink) / 0.92);
+}
+
+.ch-sto__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ch-sto__pair {
+  display: grid;
+  gap: 16px;
+}
+
+@container (min-width: 720px) {
+  .ch-sto__pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ch-sto__layout {
+  display: grid;
+  align-items: start;
+  gap: 16px 20px;
+  grid-template-areas: "side" "tools" "main";
+}
+
+@container (min-width: 900px) {
+  .ch-sto__layout {
+    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: "side main" "tools main";
+  }
+}
+
+.ch-sto__side,
+.ch-sto__tools {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ch-sto__side {
+  grid-area: side;
+}
+
+.ch-sto__tools {
+  grid-area: tools;
+}
+
+.ch-sto__main {
+  min-width: 0;
+  grid-area: main;
+}
+
+.ch-qring {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.ch-qring__svg {
+  transform: rotate(-90deg);
+}
+
+.ch-qring__arc {
+  transition: stroke-dasharray 320ms var(--ease-apple);
+}
+
+.ch-qring__arc.is-calm {
+  transition: none;
+}
+
+.ch-qring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ch-sto-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.ch-sto-hero__used {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: rgb(var(--ink) / 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-sto-hero__of {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: rgb(var(--ink) / 0.45);
+}
+
+.ch-sto-hero__info {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ch-sto-hero__head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.ch-sto-hero__pct {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: rgb(var(--ink) / 0.92);
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-sto-hero__status {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--ink) / 0.5);
+}
+
+.ch-sto-hero__status.is-full {
+  color: rgb(var(--bad));
+}
+
+.ch-sto-hero__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid rgb(var(--ink) / 0.07);
+  padding-top: 10px;
+}
+
+.ch-sto-hero__fact {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ch-sto-hero__fact-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgb(var(--ink) / 0.45);
+}
+
+.ch-sto-hero__fact-val {
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgb(var(--ink) / 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-sto-hero__lapsed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 25%, transparent);
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--color-accent-glow), transparent 75%);
+  padding: 10px 14px;
+  color: rgb(var(--ink) / 0.7);
+}
+
+.ch-sto-hero__lapsed-text {
+  min-width: 11rem;
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgb(var(--ink) / 0.8);
+}

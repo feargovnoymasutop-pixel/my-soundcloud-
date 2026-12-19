@@ -1,0 +1,14 @@
+@import "./recap-layout.css";
+@import "./recap-states.css";
+@import "./recap-cards.css";
+@import "./recap-badges.css";
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-loading__orb {
+    animation: none;
+  }
+}
+
+[data-reduce-motion] .rc-loading__orb {
+  animation: none;
+}

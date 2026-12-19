@@ -1,0 +1,101 @@
+name: Flatpak
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/flatpak/**'
+      - '.github/workflows/flatpak.yml'
+      - 'installer/linux/**'
+      - 'ui/package.json'
+      - 'ui/pnpm-lock.yaml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'host/Cargo.toml'
+      - 'shell/native/Cargo.toml'
+  push:
+    branches: [main]
+    paths:
+      - '.github/flatpak/**'
+      - '.github/workflows/flatpak.yml'
+      - 'installer/linux/**'
+      - 'ui/package.json'
+      - 'ui/pnpm-lock.yaml'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'host/Cargo.toml'
+      - 'shell/native/Cargo.toml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flatpak-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  flatpak:
+    name: Flatpak
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-49
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check manifest and desktop entry
+        run: |
+          desktop=".github/flatpak/io.github.zxcloli666.SoundcloudDesktop.desktop"
+          manifest=".github/flatpak/io.github.zxcloli666.SoundcloudDesktop.yml"
+          desktop-file-validate "$desktop"
+          grep -qxF 'MimeType=x-scheme-handler/sc;' "$desktop"
+          grep -qxF 'Actions=safe-render;' "$desktop"
+          grep -qxF '[Desktop Action safe-render]' "$desktop"
+          grep -qxF 'Exec=soundcloud-desktop --safe-render' "$desktop"
+          for arg in \
+            --share=ipc \
+            --share=network \
+            --socket=x11 \
+            --socket=wayland \
+            --socket=pulseaudio \
+            --device=dri \
+            --talk-name=org.freedesktop.Notifications \
+            --talk-name=org.kde.StatusNotifierWatcher \
+            --own-name=org.mpris.MediaPlayer2.soundcloud_desktop \
+            --talk-name=org.mpris.MediaPlayer2.Player \
+            --filesystem=xdg-run/discord-ipc-0 \
+            --filesystem=xdg-run/app/com.discordapp.Discord \
+            --filesystem=/media \
+            --filesystem=/run/media \
+            --filesystem=/mnt \
+            --filesystem=xdg-music \
+            --filesystem=xdg-download; do
+            grep -qxE "[[:space:]]*-[[:space:]]+$arg" "$manifest" || {
+              echo "missing finish-arg: $arg" >&2
+              exit 1
+            }
+          done
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: flatpak-builder-tools
+        run: |
+          git init -q /tmp/fbt
+          git -C /tmp/fbt fetch -q --depth=1 https://github.com/flatpak/flatpak-builder-tools.git 9d86d336a39b9af38b86f114b6ce5820fe260f91
+          git -C /tmp/fbt checkout -q FETCH_HEAD
+          python3 .github/flatpak/patch-cargo-generator.py /tmp/fbt/cargo/flatpak-cargo-generator.py
+          pip3 install --root-user-action=ignore --break-system-packages --prefix=/app tomlkit
+          pip3 install --root-user-action=ignore --break-system-packages --prefix=/app /tmp/fbt/node
+
+      - name: Offline sources
+        run: |
+          cd ui && npm install --package-lock-only && cd ..
+          flatpak-node-generator npm ui/package-lock.json -o .github/flatpak/node-sources.json
+          python3 /tmp/fbt/cargo/flatpak-cargo-generator.py Cargo.lock -o .github/flatpak/cargo-sources.json
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: .github/flatpak/io.github.zxcloli666.SoundcloudDesktop.yml
+          bundle: soundcloud-desktop.flatpak

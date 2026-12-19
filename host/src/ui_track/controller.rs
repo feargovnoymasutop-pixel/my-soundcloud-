@@ -1,0 +1,268 @@
+use std::collections::HashSet;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use sc_app::{App, Slice};
+use sc_library::{Library, ListKey, ReactionValue};
+use sc_lyrics::Lyrics;
+use serde_json::Value;
+use tokio::task::AbortHandle;
+
+use super::build_comments::COMMENTS_PAGE_SIZE;
+use super::build_hero::read_track_value;
+use super::build_wave::{mobile_available, track_full_duration_ms};
+use super::effects::{
+    PendingEffects, PushInput, clear_all, desired_lists, push_slices, spawn_effects,
+};
+use super::types::{
+    TrackHeroView, TrackLikeView, TrackLinerView, TrackLyricsTab, TrackLyricsView, TrackPlayView,
+    TrackWaveformView,
+};
+use super::types_lists::{TrackCommentsView, TrackSimilarView, TrackSleeveView};
+use super::watch::Dirty;
+use crate::ui_collection::helpers::non_empty;
+use crate::ui_library::layout::read_list;
+
+pub struct TrackSlices {
+    pub(crate) hero: Slice<TrackHeroView>,
+    pub(crate) play: Slice<TrackPlayView>,
+    pub(crate) like: Slice<TrackLikeView>,
+    pub(crate) waveform: Slice<TrackWaveformView>,
+    pub(crate) liner: Slice<TrackLinerView>,
+    pub(crate) lyrics: Slice<TrackLyricsView>,
+    pub(crate) similar: Slice<TrackSimilarView>,
+    pub(crate) comments: Slice<TrackCommentsView>,
+    pub(crate) sleeve: Slice<TrackSleeveView>,
+}
+
+#[derive(Default)]
+struct State {
+    urn: Option<String>,
+    uploader_urn: Option<String>,
+    fresh_mount: bool,
+    lyrics_open: bool,
+    lyrics_tab: TrackLyricsTab,
+    lyrics_watched: Option<String>,
+    opened: HashSet<ListKey>,
+    checked: HashSet<String>,
+    comment_likes_asked: HashSet<String>,
+    moments_asked: HashSet<String>,
+    waveform_for: Option<String>,
+    waveform_bars: Vec<f32>,
+    waveform_loading: bool,
+    waveform_task: Option<AbortHandle>,
+    reaction_values: Vec<ReactionValue>,
+    reaction_values_loaded: bool,
+    hover_task: Option<AbortHandle>,
+    slices: Option<TrackSlices>,
+}
+
+#[derive(Clone)]
+pub(crate) struct TrackController {
+    state: Arc<Mutex<State>>,
+}
+
+impl TrackController {
+    pub(crate) fn new() -> Self {
+        Self {
+            state: Arc::new(Mutex::new(State::default())),
+        }
+    }
+
+    pub(crate) fn attach(&self, slices: TrackSlices) {
+        self.lock().slices = Some(slices);
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn mounted(&self) -> (Option<String>, Option<String>) {
+        let g = self.lock();
+        (g.urn.clone(), g.uploader_urn.clone())
+    }
+
+    pub(crate) fn current_urn(&self) -> Option<String> {
+        self.lock().urn.clone()
+    }
+
+    pub(crate) fn wants_comments(&self) -> bool {
+        let g = self.lock();
+        g.urn.is_some() && g.lyrics_open && g.lyrics_tab == TrackLyricsTab::Comments
+    }
+
+    pub(crate) fn set_reaction_values(&self, vals: Vec<ReactionValue>) {
+        self.lock().reaction_values = vals;
+    }
+
+    pub(crate) fn set_waveform_task(&self, task: AbortHandle) {
+        let mut g = self.lock();
+        if let Some(prev) = g.waveform_task.replace(task) {
+            prev.abort();
+        }
+    }
+
+    pub(crate) fn finish_waveform(&self, urn: &str, bars: Vec<f32>) -> bool {
+        let mut g = self.lock();
+        if g.urn.as_deref() == Some(urn) {
+            g.waveform_bars = bars;
+            g.waveform_loading = false;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(crate) fn set_mount(&self, app: &App, urn: Option<String>) {
+        let released = {
+            let mut g = self.lock();
+            if g.urn == urn {
+                return;
+            }
+            g.urn = urn;
+            g.fresh_mount = g.urn.is_some();
+            g.uploader_urn = None;
+            g.lyrics_open = false;
+            g.lyrics_tab = TrackLyricsTab::Lyrics;
+            g.checked.clear();
+            g.comment_likes_asked.clear();
+            g.moments_asked.clear();
+            g.waveform_for = None;
+            g.waveform_bars.clear();
+            g.waveform_loading = false;
+            if let Some(t) = g.waveform_task.take() {
+                t.abort();
+            }
+            if let Some(t) = g.hover_task.take() {
+                t.abort();
+            }
+            g.lyrics_watched.take().inspect(|old_urn| {
+                crate::ui_lyrics::release_track_lyrics(app, old_urn);
+            })
+        };
+        if released.is_some() {
+            crate::ui_lyrics::sync_follow_comments(app);
+        }
+    }
+
+    pub(crate) fn set_lyrics_open(&self, app: &App, open: bool, tab: Option<TrackLyricsTab>) {
+        {
+            let mut g = self.lock();
+            g.lyrics_open = open;
+            if let Some(t) = tab {
+                g.lyrics_tab = t;
+            }
+            if !open && let Some(old) = g.lyrics_watched.take() {
+                crate::ui_lyrics::release_track_lyrics(app, &old);
+            }
+            if open
+                && let Some(u) = g.urn.clone()
+                && g.lyrics_watched.as_deref() != Some(u.as_str())
+            {
+                g.lyrics_watched = Some(u.clone());
+                app.state::<Lyrics>().open(&u);
+            }
+        }
+        crate::ui_lyrics::sync_follow_comments(app);
+        self.sync(
+            app,
+            Dirty {
+                lyrics: true,
+                ..Default::default()
+            },
+        );
+    }
+
+    pub(crate) fn set_hover_task(&self, task: Option<AbortHandle>) {
+        let mut g = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(prev) = g.hover_task.take() {
+            prev.abort();
+        }
+        g.hover_task = task;
+    }
+
+    pub(crate) fn sync(&self, app: &App, dirty: Dirty) {
+        let mut g = self.lock();
+        let Some(urn) = g.urn.clone() else {
+            sync_opened(&mut g, app.state::<Library>(), HashSet::new());
+            if let Some(s) = g.slices.as_ref() {
+                clear_all(s);
+            }
+            return;
+        };
+        let store = app.store();
+        let library = app.state::<Library>();
+
+        let track_val = read_track_value(store, &urn);
+        let uploader_urn = track_val
+            .as_ref()
+            .and_then(|v| non_empty(v.pointer("/user/urn").and_then(Value::as_str)));
+
+        let desired = desired_lists(&urn, uploader_urn.as_deref());
+        let comments_items = read_list(store, &ListKey::Comments { urn: urn.clone() }).items;
+
+        g.uploader_urn = uploader_urn;
+        let refresh_comments =
+            std::mem::take(&mut g.fresh_mount) && comments_items.len() > COMMENTS_PAGE_SIZE;
+        let check = g.checked.insert(urn.clone());
+        let waveform = track_val.is_some() && g.waveform_for.as_deref() != Some(urn.as_str());
+        if waveform {
+            g.waveform_for = Some(urn.clone());
+            g.waveform_loading = true;
+        }
+        let reaction_values = !g.reaction_values_loaded && mobile_available(store);
+        if reaction_values {
+            g.reaction_values_loaded = true;
+        }
+        let dur = track_full_duration_ms(store, &urn);
+        let moments_dur =
+            (dur > 0 && mobile_available(store) && g.moments_asked.insert(urn.clone()))
+                .then_some(dur);
+        let mut comment_likes = Vec::new();
+        if !refresh_comments && mobile_available(store) {
+            for c_urn in comments_items {
+                if !c_urn.starts_with("pending:comment:")
+                    && g.comment_likes_asked.insert(c_urn.clone())
+                {
+                    comment_likes.push(c_urn);
+                }
+            }
+        }
+        let effects = PendingEffects {
+            check,
+            waveform,
+            reaction_values,
+            moments_dur,
+            refresh_comments,
+            comment_likes,
+        };
+
+        sync_opened(&mut g, library, desired);
+        push_dirty(&g, app, &urn, dirty);
+        drop(g);
+        spawn_effects(self, app, &urn, effects);
+    }
+}
+
+fn sync_opened(g: &mut State, library: &Library, desired: HashSet<ListKey>) {
+    for key in desired.difference(&g.opened) {
+        library.open(key.clone());
+    }
+    for key in g.opened.difference(&desired) {
+        library.close(key);
+    }
+    g.opened = desired;
+}
+
+fn push_dirty(g: &State, app: &App, urn: &str, dirty: Dirty) {
+    let Some(s) = g.slices.as_ref() else {
+        return;
+    };
+    let input = PushInput {
+        bars: g.waveform_bars.clone(),
+        bars_loading: g.waveform_loading,
+        reaction_values: g.reaction_values.clone(),
+        lyrics_open: g.lyrics_open,
+        lyrics_tab: g.lyrics_tab,
+    };
+    push_slices(s, app.store(), urn, dirty, &input);
+}

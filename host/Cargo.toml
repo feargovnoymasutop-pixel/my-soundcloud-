@@ -1,0 +1,103 @@
+[package]
+name = "scd-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Desktop composition: the app kit, desktop ports and the local server"
+
+[[bin]]
+name = "scd-host-dev"
+path = "src/bin/scd-host-dev.rs"
+
+[dependencies]
+sc-api.workspace = true
+sc-app.workspace = true
+sc-app-icon.workspace = true
+sc-audio.workspace = true
+sc-auth.workspace = true
+sc-cache.workspace = true
+sc-chat.workspace = true
+sc-chat-app.workspace = true
+sc-chat-runtime.workspace = true
+sc-diag-app.workspace = true
+sc-i18n.workspace = true
+sc-import.workspace = true
+sc-library.workspace = true
+sc-link.workspace = true
+sc-local.workspace = true
+sc-lyrics.workspace = true
+sc-model.workspace = true
+sc-net.workspace = true
+sc-netcheck.workspace = true
+sc-news.workspace = true
+sc-notify.workspace = true
+sc-palette.workspace = true
+sc-pay.workspace = true
+sc-player.workspace = true
+sc-recap.workspace = true
+sc-rooms.workspace = true
+sc-rpc.workspace = true
+sc-scrobble.workspace = true
+sc-settings.workspace = true
+sc-sound.workspace = true
+sc-store.workspace = true
+sc-video.workspace = true
+sc-waveform.workspace = true
+scd-app-icon = { path = "../utils/scd-app-icon" }
+scd-autostart = { path = "../utils/scd-autostart" }
+scd-badge = { path = "../utils/scd-badge" }
+scd-boot = { path = "../utils/scd-boot" }
+scd-call = { path = "../utils/scd-call" }
+scd-chat = { path = "../utils/scd-chat" }
+scd-diag = { path = "../utils/scd-diag" }
+scd-dialogs = { path = "../utils/scd-dialogs" }
+scd-discord = { path = "../utils/scd-discord" }
+scd-hotkeys = { path = "../utils/scd-hotkeys" }
+scd-http = { path = "../utils/scd-http" }
+scd-instance = { path = "../utils/scd-instance" }
+scd-keychain = { path = "../utils/scd-keychain" }
+scd-media-keys = { path = "../utils/scd-media-keys" }
+scd-miniplayer = { path = "../utils/scd-miniplayer" }
+scd-mobile-sync = { path = "../utils/scd-mobile-sync" }
+scd-native-ui = { path = "../utils/scd-native-ui" }
+scd-netprobe = { path = "../utils/scd-netprobe" }
+scd-notify = { path = "../utils/scd-notify" }
+scd-obs = { path = "../utils/scd-obs" }
+scd-opener = { path = "../utils/scd-opener" }
+scd-settings = { path = "../utils/scd-settings" }
+scd-storage = { path = "../utils/scd-storage" }
+scd-themes = { path = "../utils/scd-themes" }
+scd-transcode = { path = "../utils/scd-transcode" }
+scd-tray = { path = "../utils/scd-tray" }
+scd-updater = { path = "../utils/scd-updater" }
+scd-voice-agent = { path = "../utils/voice/scd-voice-agent" }
+scd-wallpaper = { path = "../utils/scd-wallpaper" }
+base64 = "0.22"
+chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
+decrypt-client = { path = "../utils/decrypt-client" }
+dirs = "6"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync"] }
+tracing = "0.1.44"
+ts-rs = { version = "12.0.1", features = ["serde-json-impl", "no-serde-warnings"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+sc-api = { workspace = true, features = ["testing"] }
+sc-chat = { workspace = true, features = ["test-support"] }
+sc-diag.workspace = true
+sc-pay = { workspace = true, features = ["testing"] }
+bytes = "1"
+futures-util = "0.3"
+hex = "0.4.3"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+scd-updater = { path = "../utils/scd-updater", features = ["testing"] }
+sha2 = "0.10.9"
+tempfile = "3.27.0"
+tokio-tungstenite = "0.28"
+url = "2"

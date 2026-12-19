@@ -1,0 +1,295 @@
+import { memo, type ReactNode, useState } from 'react';
+import { rpc, useSlice } from '../core';
+import type { PinnedArtist, PinnedPlaylist } from '../core/gen/rpc';
+import { type MessageKey, useT } from '../i18n';
+import { NavLink } from '../router';
+import {
+  ActivityIcon,
+  Avatar,
+  ChevronDownIcon,
+  ClockIcon,
+  CloseIcon,
+  DislikeIcon,
+  EllipsisIcon,
+  HeartIcon,
+  imageProxyUrl,
+  MusicNoteIcon,
+  SafeImg,
+  StarIcon,
+  UsersIcon,
+} from '../ui';
+import { EMPTY_LAYOUT_ITEMS, sameLayoutItems } from './SidebarChrome';
+
+const QUICK_META: Record<string, { label: MessageKey; icon: ReactNode }> = {
+  history: { label: 'quickHistory', icon: <ClockIcon size={16} /> },
+  likes: { label: 'quickLikes', icon: <HeartIcon size={15} /> },
+  superlikes: { label: 'quickSuperlikes', icon: <StarIcon size={15} filled={false} /> },
+  playlists: { label: 'quickPlaylists', icon: <MusicNoteIcon size={16} /> },
+  following: { label: 'quickFollowing', icon: <UsersIcon size={16} /> },
+  stats: { label: 'quickStats', icon: <ActivityIcon size={15} /> },
+  dislikes: { label: 'quickDislikes', icon: <DislikeIcon size={15} /> },
+};
+
+type PinsView = {
+  playlists: readonly PinnedPlaylist[];
+  artists: readonly PinnedArtist[];
+};
+
+function samePins(a: PinsView, b: PinsView): boolean {
+  if (a.playlists.length !== b.playlists.length || a.artists.length !== b.artists.length) {
+    return false;
+  }
+  for (let i = 0; i < a.playlists.length; i += 1) {
+    const ap = a.playlists[i];
+    const bp = b.playlists[i];
+    if (!ap || !bp || ap.urn !== bp.urn || ap.title !== bp.title) return false;
+  }
+  for (let i = 0; i < a.artists.length; i += 1) {
+    const aa = a.artists[i];
+    const ba = b.artists[i];
+    if (!aa || !ba || aa.id !== ba.id || aa.name !== ba.name) return false;
+  }
+  return true;
+}
+
+function moveId(list: readonly string[], from: string, to: string): string[] {
+  const fromIdx = list.indexOf(from);
+  const toIdx = list.indexOf(to);
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return [...list];
+  const next = [...list];
+  const [item] = next.splice(fromIdx, 1);
+  if (item !== undefined) next.splice(toIdx, 0, item);
+  return next;
+}
+
+function QuickRow({
+  to,
+  icon,
+  title,
+  collapsed,
+  unpinLabel,
+  onUnpin,
+  dragId,
+  dragGroup,
+  onMove,
+}: {
+  to: string;
+  icon: ReactNode;
+  title: string;
+  collapsed: boolean;
+  unpinLabel?: string;
+  onUnpin?: () => void;
+  dragId?: string;
+  dragGroup?: string;
+  onMove?: (from: string, to: string) => void;
+}) {
+  const canDrag = Boolean(dragId && onMove);
+  return (
+    <div
+      className="sh-pin-wrap"
+      onDragOver={(e) => {
+        if (!canDrag) return;
+        e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!dragId || !dragGroup || !onMove) return;
+        const raw = e.dataTransfer.getData('text/plain');
+        const prefix = `${dragGroup}:`;
+        if (!raw.startsWith(prefix)) return;
+        e.preventDefault();
+        const from = raw.slice(prefix.length);
+        if (from && from !== dragId) onMove(from, dragId);
+      }}
+    >
+      <NavLink
+        to={to}
+        exact
+        draggable={canDrag}
+        onDragStart={
+          canDrag
+            ? (e) => {
+                if (!dragId || !dragGroup) return;
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', `${dragGroup}:${dragId}`);
+              }
+            : undefined
+        }
+        title={collapsed ? title : undefined}
+        className="sh-row sh-row--sub"
+      >
+        <span className="sh-row__icon">{icon}</span>
+        <span className={collapsed ? 'sh-row__label is-collapsed' : 'sh-row__label'}>{title}</span>
+      </NavLink>
+      {!collapsed && onUnpin && unpinLabel && (
+        <button
+          type="button"
+          data-no-drag=""
+          className="sh-pin-unpin"
+          aria-label={unpinLabel}
+          title={unpinLabel}
+          onClick={onUnpin}
+        >
+          <CloseIcon size={10} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export const SidebarPins = memo(function SidebarPins({
+  collapsed,
+  hiddenNav,
+}: {
+  collapsed: boolean;
+  hiddenNav: ReadonlyArray<{ id: string; to: string; label: MessageKey; icon: ReactNode }>;
+}) {
+  const t = useT();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const quickItems = useSlice('ui.layouts', (l) => l?.quick ?? EMPTY_LAYOUT_ITEMS, sameLayoutItems);
+  const pins = useSlice(
+    'ui.layouts',
+    (l): PinsView => ({
+      playlists: l?.pinnedPlaylists ?? [],
+      artists: l?.pinnedArtists ?? [],
+    }),
+    samePins,
+  );
+
+  const visible = quickItems.filter((e) => !e.hidden && e.id !== 'rest').map((e) => e.id);
+  const hidden = quickItems.filter((e) => e.hidden && e.id !== 'rest').map((e) => e.id);
+  const restVisible = quickItems.find((e) => e.id === 'rest')?.hidden !== true;
+  const hasMore = restVisible && (hiddenNav.length > 0 || hidden.length > 0);
+  const playlistUrns = pins.playlists.map((p) => p.urn);
+  const artistIds = pins.artists.map((a) => a.id);
+
+  return (
+    <>
+      <div data-ui="sidebar-pins" className="sh-pins">
+        {visible.map((id) => {
+          const meta = QUICK_META[id];
+          if (!meta) return null;
+          return (
+            <QuickRow
+              key={id}
+              to={`/library/${id}`}
+              icon={meta.icon}
+              title={t(meta.label)}
+              collapsed={collapsed}
+              dragId={id}
+              dragGroup="quick"
+              onMove={(from, to) =>
+                void rpc('ui.appearance_layout_move', { scope: 'quick', from, to }).catch(() => {})
+              }
+            />
+          );
+        })}
+
+        {pins.playlists.map((pl) => {
+          const cover = imageProxyUrl(pl.artworkUrl, 't200x200');
+          return (
+            <QuickRow
+              key={pl.urn}
+              to={`/playlist/${encodeURIComponent(pl.urn)}`}
+              title={pl.title}
+              collapsed={collapsed}
+              unpinLabel={t('sidebarUnpin')}
+              dragId={pl.urn}
+              dragGroup="pl"
+              onMove={(from, to) =>
+                void rpc('settings.desktop_reorder_pinned_playlists', {
+                  urns: moveId(playlistUrns, from, to),
+                }).catch(() => {})
+              }
+              onUnpin={() =>
+                void rpc('settings.desktop_unpin_playlist', { urn: pl.urn }).catch(() => {})
+              }
+              icon={
+                <SafeImg
+                  src={cover}
+                  alt=""
+                  className="sh-pin-cover"
+                  decoding="async"
+                  loading="lazy"
+                  fallback={<MusicNoteIcon size={16} />}
+                />
+              }
+            />
+          );
+        })}
+
+        {pins.playlists.length > 0 && pins.artists.length > 0 && <div className="sh-pins__sep" />}
+
+        {pins.artists.map((artist) => (
+          <QuickRow
+            key={artist.id}
+            to={artist.path || `/artist/${encodeURIComponent(artist.id)}`}
+            title={artist.name}
+            collapsed={collapsed}
+            unpinLabel={t('sidebarUnpin')}
+            dragId={artist.id}
+            dragGroup="artist"
+            onMove={(from, to) =>
+              void rpc('settings.desktop_reorder_pinned_artists', {
+                ids: moveId(artistIds, from, to),
+              }).catch(() => {})
+            }
+            onUnpin={() =>
+              void rpc('settings.desktop_unpin_artist', { id: artist.id }).catch(() => {})
+            }
+            icon={<Avatar src={artist.avatarUrl} alt={artist.name} size={20} />}
+          />
+        ))}
+      </div>
+
+      {hasMore && (
+        <div data-ui="sidebar-more" className={moreOpen ? 'sh-more is-open' : 'sh-more'}>
+          <button
+            type="button"
+            className="sh-row sh-row--sub"
+            aria-expanded={moreOpen}
+            title={collapsed ? t('sidebarMore') : undefined}
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            <span className="sh-row__icon">
+              <EllipsisIcon size={16} />
+            </span>
+            <span className={collapsed ? 'sh-row__label is-collapsed' : 'sh-row__label'}>
+              {t('sidebarMore')}
+            </span>
+            {!collapsed && (
+              <span className={moreOpen ? 'sh-more__chev is-open' : 'sh-more__chev'}>
+                <ChevronDownIcon size={13} />
+              </span>
+            )}
+          </button>
+          {moreOpen && (
+            <div className="sh-more__list">
+              {hiddenNav.map((item) => (
+                <QuickRow
+                  key={`nav:${item.id}`}
+                  to={item.to}
+                  icon={item.icon}
+                  title={t(item.label)}
+                  collapsed={collapsed}
+                />
+              ))}
+              {hidden.map((id) => {
+                const meta = QUICK_META[id];
+                if (!meta) return null;
+                return (
+                  <QuickRow
+                    key={`q:${id}`}
+                    to={`/library/${id}`}
+                    icon={meta.icon}
+                    title={t(meta.label)}
+                    collapsed={collapsed}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+});

@@ -1,0 +1,64 @@
+name: target-cache
+description: Restore or save layered cargo target snapshots in ghcr package cache/desktop-ci
+
+inputs:
+  mode:
+    description: restore or save
+    required: true
+  name:
+    description: Snapshot name, one per job and OS
+    required: true
+  target:
+    description: Cargo target directory
+    default: target
+  lock:
+    description: Cargo.lock files that pick layer keys, space separated
+    default: Cargo.lock
+  layout:
+    description: Layer layout (workspace or voice)
+    default: workspace
+  token:
+    description: Token that may read or push packages
+    default: ${{ github.token }}
+
+outputs:
+  deps_exact:
+    description: true when the public deps layer matched the exact key
+    value: ${{ steps.run.outputs.deps_exact }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check oras
+      id: oras
+      shell: bash
+      run: |
+        if command -v oras > /dev/null 2>&1; then
+          echo "present=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "present=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - uses: oras-project/setup-oras@v2
+      if: steps.oras.outputs.present != 'true'
+      with:
+        version: 1.3.4
+
+    - name: Layered target cache
+      id: run
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        NAME: ${{ inputs.name }}
+        TARGET: ${{ inputs.target }}
+        LOCKS: ${{ inputs.lock }}
+        LAYOUT: ${{ inputs.layout }}
+        TOKEN: ${{ inputs.token }}
+      run: |
+        cd "$GITHUB_WORKSPACE"
+        owner=$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+        export REPO="ghcr.io/$owner/cache/desktop-ci"
+        if [ -n "${TOKEN:-}" ]; then
+          printf '%s' "$TOKEN" | oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin > /dev/null 2>&1 || true
+        fi
+        bash scripts/ci-layers.sh "$MODE"

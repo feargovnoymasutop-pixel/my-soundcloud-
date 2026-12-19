@@ -1,0 +1,128 @@
+[workspace]
+members = ["utils/scd-app-icon", "utils/scd-autostart", "utils/scd-badge", "utils/scd-boot", "utils/scd-call", "utils/scd-chat", "utils/scd-diag", "utils/scd-dialogs", "utils/scd-discord", "utils/scd-first-run", "utils/scd-hotkeys", "utils/scd-http", "utils/scd-instance", "utils/scd-keychain", "utils/scd-media-keys", "utils/scd-miniplayer", "utils/scd-mobile-sync", "utils/scd-native-ui", "utils/scd-netprobe", "utils/scd-notify", "utils/scd-obs", "utils/scd-opener", "utils/scd-paint", "utils/scd-settings", "utils/scd-storage", "utils/scd-surface", "utils/scd-transcode", "utils/scd-tray", "utils/scd-updater", "utils/scd-wallpaper", "utils/scd-themes", "utils/voice/scd-voice-agent", "installer/package", "installer/windows", "host", "shell/native"]
+exclude = [
+    "utils/call",
+    "utils/decrypt",
+    "utils/decrypt-client",
+    "utils/pay-card",
+    "utils/voice",
+]
+resolver = "3"
+
+[workspace.package]
+version = "10.0.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/zxcloli666/SoundCloud-Desktop"
+
+[workspace.dependencies]
+sc-api = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-audio = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-auth = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-i18n = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-import = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-model = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-net = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-netcheck = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-news = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-notify = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-cache = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-chat = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-chat-app = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-chat-runtime = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-diag = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-diag-app = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-app = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-app-icon = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-library = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-local = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-link = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-lyrics = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-palette = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-pay = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-player = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-recap = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-rooms = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-rpc = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-scrobble = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-settings = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-sound = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-video = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-waveform = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+sc-store = { git = "https://github.com/zxcloli666/SoundCloud-Core", branch = "main" }
+
+[profile.release]
+lto = true
+panic = "unwind"
+
+[profile.dev.package.signalsmith-stretch]
+opt-level = 3
+
+[profile.dev.package.rustfft]
+opt-level = 3
+
+[profile.dev.package.num-complex]
+opt-level = 3
+
+[profile.dev.package.sonora]
+opt-level = 2
+
+[profile.dev.package.voice-audio]
+opt-level = 2
+
+[profile.dev.package.voice-nlu]
+opt-level = 2
+
+[profile.dev.package.voice-resolve]
+opt-level = 2
+
+[profile.dev.package.voice-g2p]
+opt-level = 2
+
+[profile.dev.package.rubato]
+opt-level = 2
+
+[profile.dev.package.image]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3
+
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.png]
+opt-level = 3
+
+[profile.dev.package.fdeflate]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.libwebp-sys]
+opt-level = 3
+
+[profile.dev.package.qcms]
+opt-level = 3
+
+[profile.dev.package.thumbhash]
+opt-level = 3
+
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.scd-paint]
+opt-level = 2
+
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.dev.package.minisign]
+opt-level = 3
+
+[profile.dev.package.salsa20]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3

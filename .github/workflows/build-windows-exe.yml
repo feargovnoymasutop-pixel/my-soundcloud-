@@ -1,0 +1,59 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    env:
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install protoc and nasm
+        shell: pwsh
+        run: |
+          $protoc = "$env:RUNNER_TEMP\protoc"
+          Invoke-WebRequest -Uri https://github.com/protocolbuffers/protobuf/releases/download/v33.1/protoc-33.1-win64.zip -OutFile "$protoc.zip"
+          Expand-Archive "$protoc.zip" -DestinationPath $protoc
+          Add-Content $env:GITHUB_PATH "$protoc\bin"
+          choco install nasm -y --no-progress
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: bash scripts/ci-toolchain.sh
+
+      - name: Build UI (embedded into EXE)
+        working-directory: ui
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Build standalone soundcloud-desktop.exe
+        shell: bash
+        run: cargo build --release -p scd-shell-native --bin soundcloud-desktop
+
+      - name: Upload soundcloud-desktop.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soundcloud-desktop-windows-x64
+          path: target/release/soundcloud-desktop.exe
+          if-no-files-found: error
+          retention-days: 30

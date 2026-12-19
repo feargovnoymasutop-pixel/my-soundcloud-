@@ -1,0 +1,55 @@
+.sh-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--shell);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+
+.sh-body {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  isolation: isolate;
+}
+
+.sh-main {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: var(--queue-dock);
+  padding-bottom: calc(var(--dock-height) + 8px);
+  transition: padding-right 220ms var(--ease-apple);
+}
+
+.sh-main.is-deck {
+  padding-bottom: 0;
+}
+
+.sh-main.is-moments {
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+.sh-main.is-fixed {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: var(--dock-height);
+}
+
+.sh-main[data-scrolling="1"] * {
+  pointer-events: none;
+}
+
+.under-lyrics {
+  display: contents;
+}

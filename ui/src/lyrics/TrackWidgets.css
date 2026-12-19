@@ -1,0 +1,242 @@
+.ly-widgets {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.ly-widgets.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ly-wcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 98px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(18 18 22 / 0.72);
+  backdrop-filter: blur(20px);
+  transition: border-color 200ms ease;
+}
+
+.ly-wcard.is-hot {
+  border-color: rgb(var(--ly-accent-glow-rgb, 255 255 255) / 0.32);
+}
+
+.ly-wcard__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.ly-wcard__head.is-btn {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: color 150ms ease;
+}
+
+.ly-wcard__head.is-btn:hover {
+  color: #fff;
+}
+
+.ly-wcard__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ly-accent-color, #ff4e46);
+  box-shadow: 0 0 10px rgb(var(--ly-accent-glow-rgb, 255 78 70) / 0.9);
+}
+
+.ly-wcard__title {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgb(255 255 255 / 0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ly-wcard__meta {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.42);
+}
+
+.ly-wcard__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ly-wcard__big {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.96);
+}
+
+.ly-wcard.is-hot .ly-wcard__big {
+  color: var(--ly-accent-color, #ff6e66);
+}
+
+.ly-wcard__sub {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.42);
+}
+
+.ly-ecg {
+  height: 28px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.025);
+}
+
+.ly-ecg__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ly-ecg__line {
+  fill: none;
+  stroke: var(--ly-accent-color, #ff4e46);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgb(var(--ly-accent-glow-rgb, 255 78 70) / 0.6));
+  stroke-dasharray: 260;
+  stroke-dashoffset: 0;
+}
+
+.ly-ecg.is-playing .ly-ecg__line {
+  animation: ly-ecg-flow var(--ly-ecg-dur, 2.3s) linear infinite;
+}
+
+@keyframes ly-ecg-flow {
+  from {
+    stroke-dashoffset: 260;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ly-wcard--comments {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.ly-wc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ly-wc-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.04);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: background-color 150ms ease;
+}
+
+.ly-wc-item:hover {
+  background: rgb(255 255 255 / 0.09);
+}
+
+.ly-wc-item.is-active {
+  background: rgb(var(--ly-accent-glow-rgb, 255 78 70) / 0.16);
+}
+
+.ly-wc-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ly-wc-item__top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ly-wc-item__name {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgb(255 255 255 / 0.9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ly-wc-item__ts {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ly-accent-color, #ff6e66);
+  flex-shrink: 0;
+}
+
+.ly-wc-item__text {
+  margin: 1px 0 0;
+  font-size: 10.5px;
+  line-height: 1.25;
+  color: rgb(255 255 255 / 0.62);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+}
+
+.ly-wc-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.ly-wc-empty p {
+  margin: 0;
+  font-size: 10.5px;
+  color: rgb(255 255 255 / 0.36);
+}
+
+html[data-perf="light"] .ly-ecg.is-playing .ly-ecg__line {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ly-ecg.is-playing .ly-ecg__line {
+    animation: none;
+  }
+}

@@ -1,0 +1,16 @@
+.tgb__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: rgb(var(--ink) / 0.94);
+}
+
+.tgb-err {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(var(--bad));
+}

@@ -1,0 +1,73 @@
+[package]
+name = "scd-shell-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Native tao + wry shell for SoundCloud Desktop"
+default-run = "soundcloud-desktop"
+
+[[bin]]
+name = "soundcloud-desktop"
+path = "src/bin/soundcloud-desktop.rs"
+
+[[bin]]
+name = "scd-native-dev"
+path = "src/bin/scd-native-dev.rs"
+
+[dependencies]
+async-trait = "0.1"
+dirs = "6"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sc-app.workspace = true
+sc-app-icon.workspace = true
+sc-diag-app.workspace = true
+sc-pay.workspace = true
+scd-boot = { path = "../../utils/scd-boot" }
+scd-dialogs = { path = "../../utils/scd-dialogs" }
+scd-first-run = { path = "../../utils/scd-first-run" }
+scd-host = { path = "../../host" }
+scd-hotkeys = { path = "../../utils/scd-hotkeys" }
+scd-http = { path = "../../utils/scd-http" }
+scd-miniplayer = { path = "../../utils/scd-miniplayer" }
+scd-mobile-sync = { path = "../../utils/scd-mobile-sync" }
+scd-native-ui = { path = "../../utils/scd-native-ui" }
+scd-opener = { path = "../../utils/scd-opener" }
+scd-paint = { path = "../../utils/scd-paint" }
+scd-settings = { path = "../../utils/scd-settings" }
+scd-surface = { path = "../../utils/scd-surface" }
+scd-themes = { path = "../../utils/scd-themes" }
+scd-tray = { path = "../../utils/scd-tray" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.38"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros"] }
+tracing = "0.1.44"
+url = "2"
+wry = "0.58"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+muda = "0.22"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core", "NSCursor", "NSEvent", "NSGraphicsContext", "NSImage", "NSImageRep", "NSResponder", "NSView", "NSWindow"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGColor", "CGImage"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSDictionary", "NSError", "NSGeometry", "NSNotification", "NSObject", "NSOperation", "NSString"] }
+objc2-quartz-core = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-foundation", "objc2-core-graphics", "CALayer", "CATransaction"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "objc2-core-foundation", "WKSnapshotConfiguration", "WKWebView"] }
+
+[target.'cfg(windows)'.dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+webview2-com = "0.39.1"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_UI_Accessibility", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-core = "0.62"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+cairo-rs = "0.22"
+gdk = "0.19"
+gtk = "0.19"
+webkit2gtk = "3.0"
+
+[dev-dependencies]
+tempfile = "3"

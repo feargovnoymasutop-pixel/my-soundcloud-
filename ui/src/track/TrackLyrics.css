@@ -1,0 +1,46 @@
+.tr-lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+  border-radius: 24px;
+  border: 1px solid var(--color-border-glass);
+  background: var(--color-bg-glass);
+}
+
+.tr-lyrics__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tr-lyrics__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tr-lyrics__badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(var(--accent-rgb) / 0.16);
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tr-lyrics__hint {
+  margin: 0;
+  font-size: 13px;
+  color: rgb(var(--ink) / 0.48);
+}
+
+.tr-lyrics__empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 4px;
+}

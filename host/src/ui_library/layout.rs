@@ -1,0 +1,119 @@
+use std::collections::HashSet;
+
+use chrono::Local;
+use sc_app::Store;
+use scd_settings::{DesktopSettings, LayoutEntry, LayoutScope, resolve_scope};
+
+pub use super::snap::{
+    AuthSnap, CountsSnap, HostsSnap, ListSnap, LocalLibSnap, SyncSnap, read_list, read_slice,
+};
+use super::types::{LibraryHubBlock, LibraryLayoutView, LibrarySection};
+
+pub const BLOCK_ORDER: [LibraryHubBlock; 11] = [
+    LibraryHubBlock::Fresh,
+    LibraryHubBlock::Continue,
+    LibraryHubBlock::Stats,
+    LibraryHubBlock::Playlists,
+    LibraryHubBlock::LikedPlaylists,
+    LibraryHubBlock::LikedAlbums,
+    LibraryHubBlock::Local,
+    LibraryHubBlock::Artists,
+    LibraryHubBlock::Superlikes,
+    LibraryHubBlock::Likes,
+    LibraryHubBlock::Dislikes,
+];
+
+pub fn block_from_wire(raw: &str) -> Option<LibraryHubBlock> {
+    match raw {
+        "fresh" => Some(LibraryHubBlock::Fresh),
+        "continue" => Some(LibraryHubBlock::Continue),
+        "stats" => Some(LibraryHubBlock::Stats),
+        "playlists" => Some(LibraryHubBlock::Playlists),
+        "likedPlaylists" => Some(LibraryHubBlock::LikedPlaylists),
+        "likedAlbums" => Some(LibraryHubBlock::LikedAlbums),
+        "local" => Some(LibraryHubBlock::Local),
+        "artists" => Some(LibraryHubBlock::Artists),
+        "superlikes" => Some(LibraryHubBlock::Superlikes),
+        "likes" => Some(LibraryHubBlock::Likes),
+        "dislikes" => Some(LibraryHubBlock::Dislikes),
+        _ => None,
+    }
+}
+
+pub fn section_wire_id(section: LibrarySection) -> &'static str {
+    match section {
+        LibrarySection::History => "history",
+        LibrarySection::Likes => "likes",
+        LibrarySection::Superlikes => "superlikes",
+        LibrarySection::Playlists => "playlists",
+        LibrarySection::Following => "following",
+        LibrarySection::Stats => "stats",
+        LibrarySection::Dislikes => "dislikes",
+    }
+}
+
+pub fn section_from_wire(raw: &str) -> Option<LibrarySection> {
+    match raw {
+        "history" => Some(LibrarySection::History),
+        "likes" => Some(LibrarySection::Likes),
+        "superlikes" => Some(LibrarySection::Superlikes),
+        "playlists" => Some(LibrarySection::Playlists),
+        "following" => Some(LibrarySection::Following),
+        "stats" => Some(LibrarySection::Stats),
+        "dislikes" => Some(LibrarySection::Dislikes),
+        _ => None,
+    }
+}
+
+pub fn build_layout_view(store: &Store) -> LibraryLayoutView {
+    let settings = read_slice::<DesktopSettings>(store, scd_settings::SLICE_KEY);
+    let auth = read_slice::<AuthSnap>(store, sc_auth::SLICE_KEY);
+    let hosts = read_slice::<HostsSnap>(store, sc_api::HOSTS_KEY);
+    let blocks = visible_blocks(&settings.layouts.library);
+    let quick_pinned = resolve_quick_pinned(&settings.layouts.quick);
+    let (username, avatar_raw) = match auth.user {
+        Some(u) => (Some(u.username), u.avatar_url),
+        None => (None, None),
+    };
+    LibraryLayoutView {
+        authenticated: auth.logged_in,
+        validated: auth.validated,
+        online: !hosts.offline && !hosts.offline_bypass,
+        premium: auth.premium,
+        username,
+        avatar_raw,
+        blocks,
+        quick_pinned,
+    }
+}
+
+fn visible_blocks(saved: &[LayoutEntry]) -> Vec<LibraryHubBlock> {
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for entry in saved {
+        if let Some(id) = block_from_wire(&entry.id)
+            && seen.insert(id)
+            && !entry.hidden
+        {
+            out.push(id);
+        }
+    }
+    for &id in &BLOCK_ORDER {
+        if seen.insert(id) {
+            out.push(id);
+        }
+    }
+    out
+}
+
+fn resolve_quick_pinned(saved: &[LayoutEntry]) -> Vec<LibrarySection> {
+    resolve_scope(LayoutScope::Quick, saved, true)
+        .into_iter()
+        .filter(|entry| !entry.hidden)
+        .filter_map(|entry| section_from_wire(&entry.id))
+        .collect()
+}
+
+pub fn utc_offset_minutes() -> i32 {
+    Local::now().offset().local_minus_utc() / 60
+}

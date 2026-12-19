@@ -1,0 +1,75 @@
+.ly-emph {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.ly-emph__word {
+  display: inline-block;
+  font-size: clamp(64px, 11vw, 152px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ly-accent-color, #ff4e46);
+  -webkit-text-stroke: var(--ly-accent-stroke, 0px transparent);
+  filter:
+    drop-shadow(0 0 28px rgb(var(--ly-accent-glow-rgb, 255 69 58) / 0.72))
+    drop-shadow(0 12px 44px rgb(var(--ly-accent-glow-rgb, 255 69 58) / 0.48));
+  transform: rotate(var(--ly-tilt, -6deg));
+  animation: ly-emph-pop 1280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+  user-select: none;
+}
+
+@keyframes ly-emph-pop {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--ly-tilt, -6deg)) scale(1.65) translateY(12px);
+    filter:
+      blur(8px)
+      drop-shadow(0 0 42px rgb(var(--ly-accent-glow-rgb, 255 69 58) / 0.9));
+  }
+  16% {
+    opacity: 1;
+    transform: rotate(var(--ly-tilt, -6deg)) scale(0.96) translateY(0);
+    filter:
+      blur(0px)
+      drop-shadow(0 0 32px rgb(var(--ly-accent-glow-rgb, 255 69 58) / 0.78))
+      drop-shadow(0 12px 44px rgb(var(--ly-accent-glow-rgb, 255 69 58) / 0.5));
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(var(--ly-tilt, -6deg)) scale(1.03) translateY(0);
+  }
+  72% {
+    opacity: 0.92;
+    transform: rotate(var(--ly-tilt, -6deg)) scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--ly-tilt, -6deg)) scale(0.88) translateY(-10px);
+    filter:
+      blur(6px)
+      drop-shadow(0 0 18px rgb(var(--ly-accent-glow-rgb, 255 69 58) / 0.35));
+  }
+}
+
+html[data-perf="light"] .ly-emph__word {
+  animation-duration: 900ms;
+  filter: drop-shadow(0 0 16px rgb(255 69 58 / 0.6));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ly-emph__word {
+    animation-duration: 900ms;
+    filter: drop-shadow(0 0 16px rgb(255 69 58 / 0.6));
+  }
+}
