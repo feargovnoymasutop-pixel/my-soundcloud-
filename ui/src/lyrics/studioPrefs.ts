@@ -13,6 +13,8 @@ export type LyricsStudioPrefs = {
   showComments: boolean;
   showMotes: boolean;
   showBackdropGlow: boolean;
+  showBlackHole: boolean;
+  showSnow: boolean;
   emphasisPopup: boolean;
   emphasisHighlight: boolean;
   customWords: string;
@@ -29,6 +31,8 @@ export const DEFAULT_STUDIO_PREFS: LyricsStudioPrefs = {
   showComments: true,
   showMotes: false,
   showBackdropGlow: false,
+  showBlackHole: true,
+  showSnow: true,
   emphasisPopup: true,
   emphasisHighlight: true,
   customWords: '',

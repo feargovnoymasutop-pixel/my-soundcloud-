@@ -49,4 +49,6 @@ export const lyricsFr: Record<keyof typeof lyricsEn, string> = {
   diToggleDesc: 'Îlot flottant avec contrôles, barre et 2 lignes de paroles',
   diPin: 'Garder ouvert',
   diPopOut: 'Au-dessus de tout (F11)',
+  lyShowBlackHole: 'Trou noir 3D',
+  lyShowSnow: 'Neige',
 };

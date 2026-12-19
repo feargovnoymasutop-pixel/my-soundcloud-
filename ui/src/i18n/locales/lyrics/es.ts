@@ -49,4 +49,6 @@ export const lyricsEs: Record<keyof typeof lyricsEn, string> = {
   diToggleDesc: 'Isla flotante con controles, progreso y 2 líneas de letra',
   diPin: 'Mantener abierta',
   diPopOut: 'Sobre todas las ventanas (F11)',
+  lyShowBlackHole: 'Agujero negro 3D',
+  lyShowSnow: 'Nieve',
 };

@@ -49,4 +49,6 @@ export const lyricsTr: Record<keyof typeof lyricsEn, string> = {
   diToggleDesc: 'Kontroller, süre çubuğu ve 2 satır şarkı sözü içeren ada',
   diPin: 'Açık tut',
   diPopOut: 'Tüm pencerelerin üstünde (F11)',
+  lyShowBlackHole: '3D kara delik',
+  lyShowSnow: 'Kar',
 };

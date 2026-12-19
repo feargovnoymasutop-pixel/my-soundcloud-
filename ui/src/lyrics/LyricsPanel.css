@@ -7,7 +7,15 @@
   overflow: hidden;
   background: #08080a;
   color: rgb(var(--ink));
-  animation: ly-panel-in 420ms var(--ease-apple) both;
+  contain: strict;
+  animation: ly-panel-in 320ms var(--ease-apple) both;
+}
+
+/* Lighter glass blurs over WebGL black hole to keep WebView2 silky smooth */
+.ly-panel[data-blackhole="true"] .ly-card,
+.ly-panel[data-blackhole="true"] .ly-wcard,
+.ly-panel[data-blackhole="true"] .ly-audio {
+  backdrop-filter: blur(10px);
 }
 
 html[data-perf="light"] .ly-panel {

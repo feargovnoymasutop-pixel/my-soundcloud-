@@ -47,4 +47,6 @@ export const lyricsEn = {
   diToggleDesc: 'Floating pill with controls, seekbar and 2 live lyric lines',
   diPin: 'Keep expanded',
   diPopOut: 'Pop out over all windows (F11)',
+  lyShowBlackHole: '3D black hole',
+  lyShowSnow: 'Snowfall',
 } as const;

@@ -136,6 +136,30 @@ export const LyricsStudioPopover = memo(function LyricsStudioPopover({
 
       <div className="ly-studio__toggles">
         <div className="ly-studio__row">
+          <span className="ly-studio__label">{t('lyShowBlackHole')}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.showBlackHole}
+            className={prefs.showBlackHole ? 'ly-sw is-on' : 'ly-sw'}
+            onClick={() => updateStudioPrefs({ showBlackHole: !prefs.showBlackHole })}
+          >
+            <span />
+          </button>
+        </div>
+        <div className="ly-studio__row">
+          <span className="ly-studio__label">{t('lyShowSnow')}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.showSnow}
+            className={prefs.showSnow ? 'ly-sw is-on' : 'ly-sw'}
+            onClick={() => updateStudioPrefs({ showSnow: !prefs.showSnow })}
+          >
+            <span />
+          </button>
+        </div>
+        <div className="ly-studio__row">
           <span className="ly-studio__label">{t('lyShowRhythm')}</span>
           <button
             type="button"

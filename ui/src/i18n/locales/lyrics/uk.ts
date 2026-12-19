@@ -47,4 +47,6 @@ export const lyricsUk = {
   diToggleDesc: 'Плаваючий острів із керуванням, перемоткою та 2 рядками тексту',
   diPin: 'Закріпити відкритим',
   diPopOut: 'Поверх усіх вікон (F11)',
+  lyShowBlackHole: '3D чорна діра',
+  lyShowSnow: 'Сніг',
 };

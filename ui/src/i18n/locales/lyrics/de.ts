@@ -47,4 +47,6 @@ export const lyricsDe = {
   diToggleDesc: 'Schwebende Leiste mit Steuerung, Seekbar und 2 Songtext-Zeilen',
   diPin: 'Geöffnet halten',
   diPopOut: 'Über allen Fenstern (F11)',
+  lyShowBlackHole: '3D-Schwarzes Loch',
+  lyShowSnow: 'Schnee',
 };

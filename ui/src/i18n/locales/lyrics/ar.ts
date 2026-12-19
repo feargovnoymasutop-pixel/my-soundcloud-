@@ -47,4 +47,6 @@ export const lyricsAr = {
   diToggleDesc: 'شريط عائم مع التحكم وشريط التقدم وسطرين من الكلمات',
   diPin: 'إبقاء مفتوحاً',
   diPopOut: 'فوق كل النوافذ (F11)',
+  lyShowBlackHole: 'ثقب أسود ثلاثي الأبعاد',
+  lyShowSnow: 'ثلج',
 } as const;

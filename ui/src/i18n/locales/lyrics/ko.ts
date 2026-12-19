@@ -49,4 +49,6 @@ export const lyricsKo: Record<keyof typeof lyricsEn, string> = {
   diToggleDesc: '컨트롤, 탐색 바 및 가사 2줄이 있는 플로팅 아일랜드',
   diPin: '펼친 상태 고정',
   diPopOut: '모든 창 위에 표시 (F11)',
+  lyShowBlackHole: '3D 블랙홀',
+  lyShowSnow: '눈 내림',
 };

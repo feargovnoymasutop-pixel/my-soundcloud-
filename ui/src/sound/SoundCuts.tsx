@@ -133,7 +133,7 @@ export const SoundCuts = memo(function SoundCuts() {
     if (!expanded || !urn || duration <= 0) return;
     let lastTs = 0;
     return startVisibleRaf((ts) => {
-      if (ts - lastTs < 80) return;
+      if (ts - lastTs < 100) return;
       lastTs = ts;
       const el = playheadRef.current;
       if (!el) return;

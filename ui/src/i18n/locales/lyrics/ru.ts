@@ -49,4 +49,6 @@ export const lyricsRu: Record<keyof typeof lyricsEn, string> = {
   diToggleDesc: 'Плавающий остров с управлением, перемоткой и 2 строчками текста',
   diPin: 'Закрепить открытым',
   diPopOut: 'Поверх всех окон (F11)',
+  lyShowBlackHole: '3D чёрная дыра',
+  lyShowSnow: 'Снег',
 };

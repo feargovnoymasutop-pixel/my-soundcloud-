@@ -172,7 +172,7 @@ export const DynamicIsland = memo(function DynamicIsland() {
     if (!enabled || !track) return;
     let lastTs = 0;
     return startVisibleRaf((ts) => {
-      if (ts - lastTs < 80) return;
+      if (ts - lastTs < 100) return;
       lastTs = ts;
       const clock = store.get('player.clock') as PlayerClock | undefined;
       const pos = extrapolatePosition(clock, duration);

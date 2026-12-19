@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { rpc, useSlice } from '../core';
 import type { LyricLine, LyricsPanelTab, LyricsPanelView } from '../core/gen/rpc';
-import { usePerfGates, VideoSlot } from '../ui';
+import { usePerfGates, useVideoOpaque, VideoSlot } from '../ui';
 import { LyricsBackdrop } from './LyricsBackdrop';
+import { LyricsBlackHole } from './LyricsBlackHole';
 import { LyricsEmphasis } from './LyricsEmphasis';
 import { LyricsHeader } from './LyricsHeader';
 import { LyricsPane } from './LyricsPane';
@@ -38,6 +39,8 @@ const LyricsPanelBody = memo(function LyricsPanelBody({ panel }: { panel: Lyrics
   const coverRaw = useSlice('ui.player_track', (t) => t?.coverRaw ?? null);
   const trackTitle = useSlice('ui.player_track', (t) => (t?.urn === panel.urn ? t.title : ''));
   const hasVideo = useSlice('ui.player_track', (t) => t?.hasVideo ?? false);
+  const playing = useSlice('player.now', (n) => n?.playing ?? false);
+  const opaqueVideo = useVideoOpaque();
   const visualizerEnabled = useSlice('settings.core', (s) => s?.lyricsVisualizer ?? false);
   const videoBehind = useSlice('settings.core', (s) => s?.videoPlace === 'background');
 
@@ -102,6 +105,7 @@ const LyricsPanelBody = memo(function LyricsPanelBody({ panel }: { panel: Lyrics
   const splitPercent = panel.splitRatio * 100;
   const showingLyrics = panel.tab === 'lyrics' || videoMode;
   const showWidgets = videoMode || studio.showTemperature || studio.showComments;
+  const showBlackHole = !hasVideo && !opaqueVideo && studio.showBlackHole;
 
   return (
     <div
@@ -109,6 +113,7 @@ const LyricsPanelBody = memo(function LyricsPanelBody({ panel }: { panel: Lyrics
       data-ui="lyrics"
       data-scheme="dark"
       data-video-mode={videoMode ? 'true' : undefined}
+      data-blackhole={showBlackHole ? 'true' : undefined}
       className="ly-panel"
       style={{
         ['--ly-accent-color' as string]: accent.hex,
@@ -123,12 +128,20 @@ const LyricsPanelBody = memo(function LyricsPanelBody({ panel }: { panel: Lyrics
         if (e.target === e.currentTarget) e.currentTarget.dataset.settled = '';
       }}
     >
-      <LyricsBackdrop
-        coverRaw={coverRaw}
-        emphasisFlash={emphasisFlash}
-        showGlow={studio.showBackdropGlow}
-        showMotes={studio.showMotes}
-      />
+      {showBlackHole ? (
+        <LyricsBlackHole
+          playing={playing}
+          showSnow={studio.showSnow}
+          accentRgb={accent.glowRgb}
+        />
+      ) : (
+        <LyricsBackdrop
+          coverRaw={coverRaw}
+          emphasisFlash={emphasisFlash}
+          showGlow={studio.showBackdropGlow}
+          showMotes={studio.showMotes}
+        />
+      )}
       <VideoSlot host="player-background" active={videoBehind} />
       {visualizerEnabled && <LyricsVisualizer />}
 

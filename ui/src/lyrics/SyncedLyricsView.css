@@ -22,6 +22,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  contain: layout style;
 }
 
 .ly-sync__pad {
@@ -44,12 +45,11 @@
   color: rgb(var(--ink) / 0.28);
   opacity: 0.36;
   transform-origin: left center;
-  transform: scale(0.965);
+  transform: translate3d(0, 0, 0) scale(0.965);
   transition:
-    color 0.45s var(--ease-apple),
-    opacity 0.45s var(--ease-apple),
-    transform 0.45s var(--ease-apple),
-    filter 0.45s var(--ease-apple);
+    color 0.38s var(--ease-apple),
+    opacity 0.38s var(--ease-apple),
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
 }
 
@@ -62,40 +62,51 @@
 .lyric-line[data-state="active"] {
   color: rgb(var(--ink));
   opacity: 1;
-  transform: scale(1.03);
-  filter: none;
+  transform: translate3d(0, 0, 0) scale(1.03);
 }
 
 .ly-sync--compact .lyric-line[data-state="active"] {
-  transform: scale(1.01);
+  transform: translate3d(0, 0, 0) scale(1.01);
 }
 
+/* GPU-only opacity & transform (no expensive per-line blur repaints) */
 .lyric-line[data-state="past-near"] {
   color: rgb(var(--ink) / 0.72);
-  opacity: 0.42;
-  transform: scale(0.985) translateX(-4px);
-  filter: blur(1.4px);
+  opacity: 0.44;
+  transform: translate3d(-4px, 0, 0) scale(0.975);
 }
 
 .lyric-line[data-state="past"] {
   color: rgb(var(--ink) / 0.42);
-  opacity: 0.2;
-  transform: scale(0.96) translateX(-8px);
-  filter: blur(3px);
+  opacity: 0.18;
+  transform: translate3d(-10px, 0, 0) scale(0.94);
 }
 
 .lyric-line[data-state="next-near"] {
   color: rgb(var(--ink) / 0.52);
   opacity: 0.44;
-  transform: scale(0.985) translateX(4px);
-  filter: blur(1.4px);
+  transform: translate3d(4px, 0, 0) scale(0.985);
 }
 
 .lyric-line[data-state="next"] {
   color: rgb(var(--ink) / 0.3);
   opacity: 0.18;
-  transform: scale(0.96) translateX(8px);
-  filter: blur(3px);
+  transform: translate3d(8px, 0, 0) scale(0.96);
+}
+
+/* When 3D black hole is active (tracks without video), pull past lyrics into the event horizon */
+.ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="past-near"] {
+  opacity: 0.38;
+  transform-origin: center center;
+  transform: translate3d(18px, -10px, 0) scale(0.86) rotate(-1.6deg);
+}
+
+.ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="past"] {
+  opacity: 0.08;
+  transform-origin: center center;
+  transform: translate3d(68px, -28px, 0) scale(0.46) rotate(-5.5deg);
+  transition-duration: 0.85s;
+  transition-timing-function: cubic-bezier(0.55, 0.05, 0.68, 0.19);
 }
 
 .ly-sync--compact .lyric-line[data-state="past-near"],
