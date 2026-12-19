@@ -77,19 +77,28 @@ void main() {
     col += vec3(0.85, 0.88, 0.95) * smoothstep(0.9965, 1.0, starCell) * twinkle * 0.55;
   }
 
-  // Distant glowing Sun (upper center-left open sky, balancing the black hole)
-  vec2 sunPos = vec2(-0.14, 0.34);
+  // Distant realistic glowing Sun in upper-right open sky (clear of player cards & tabs)
+  vec2 sunPos = vec2(0.56, 0.30);
   vec2 sp = uv - sunPos;
   float sr = length(sp);
-  float sunAng = atan(sp.y, sp.x);
-  float sunCore = smoothstep(0.095, 0.045, sr);
-  float sunSurface = fbm(vec2(sr * 18.0 - u_time * 0.14, sunAng * 3.0 + u_time * 0.08));
-  float sunCorona = exp(-sr * 4.8) * (0.48 + 0.25 * sin(sunAng * 6.0 + u_time * 0.45));
-  float sunRays = pow(max(0.0, cos(sunAng * 4.0 + u_time * 0.06)), 10.0) * exp(-sr * 3.2) * 0.14;
-  vec3 sunColor = mix(vec3(1.0, 0.52, 0.18), vec3(1.0, 0.96, 0.84), smoothstep(0.18, 0.9, sunSurface));
-  col += sunColor * sunCore * (1.05 + 0.28 * sunSurface);
-  col += mix(vec3(1.0, 0.62, 0.24), vec3(1.0, 0.9, 0.65), exp(-sr * 6.0)) * sunCorona;
-  col += vec3(1.0, 0.86, 0.6) * sunRays;
+  float sunRadius = 0.056;
+  float sunDisc = smoothstep(sunRadius * 1.08, sunRadius * 0.86, sr);
+  // Isotropic solar granulation (no polar atan seam)
+  float gran = fbm(sp * 38.0 + vec2(u_time * 0.12, -u_time * 0.09));
+  float limb = sqrt(clamp(1.0 - (sr * sr) / (sunRadius * sunRadius), 0.0, 1.0));
+  vec3 sunDiscCol = mix(vec3(1.0, 0.56, 0.18), vec3(1.0, 0.97, 0.88), clamp(limb * 0.9 + gran * 0.32, 0.0, 1.0));
+  // Soft inner chromosphere & wide atmospheric glow
+  float sunChrom = exp(-max(sr - sunRadius * 0.85, 0.0) * 26.0) * 0.55;
+  float sunCorona = exp(-sr * 5.8) * 0.44;
+  float sunHalo = exp(-sr * 2.4) * 0.16;
+  // Delicate subtle anamorphic flare streaks
+  float flareH = exp(-abs(sp.y) * 52.0) * exp(-abs(sp.x) * 4.5) * 0.18;
+  float flareV = exp(-abs(sp.x) * 60.0) * exp(-abs(sp.y) * 8.0) * 0.07;
+  col += sunDiscCol * sunDisc * (1.05 + 0.22 * gran);
+  col += vec3(1.0, 0.78, 0.44) * sunChrom * (1.0 - sunDisc * 0.85);
+  col += vec3(1.0, 0.68, 0.34) * sunCorona;
+  col += vec3(0.95, 0.56, 0.26) * sunHalo;
+  col += vec3(1.0, 0.9, 0.72) * (flareH + flareV);
 
   // Gravitational lensing distortion around the event horizon
   float rs = 0.21;
@@ -124,6 +133,11 @@ void main() {
   col += diskColor * diskBand * (0.28 + 0.72 * streak) * doppler * (0.68 + 0.45 * frontMask);
   col += diskColor * archBand * (0.35 + 0.65 * archStreak) * 0.72;
   col += mix(warmCore, u_accent, 0.22) * photon * 0.62;
+
+  // Delicate outer swirling lensing wisps echoing the tidal distortion funnel
+  float outerSwirl = fbm(vec2(r * 10.0 - u_time * 0.1, ang * 3.0 + r * 7.5 - u_time * spinSpeed));
+  float outerRing = exp(-pow((r - rs * 1.55) / 0.095, 2.0)) * smoothstep(0.42, 0.84, outerSwirl);
+  col += mix(vec3(0.52, 0.74, 1.0), vec3(0.96, 0.78, 0.62), 0.4) * outerRing * 0.26;
 
   // Soft gravitational glow halo
   col += plasmaEdge * exp(-r * 3.2) * 0.13;

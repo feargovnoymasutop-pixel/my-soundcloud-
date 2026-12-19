@@ -184,26 +184,154 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
           const prevEl = lineEls[prev];
           const prevLine = linesRef.current[prev];
           if (prevEl && prevLine && !prevLine.pause && prevLine.text.trim()) {
-            const rect = prevEl.getBoundingClientRect();
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const unit = Math.min(vw, vh);
             // Matches shader bhPos = vec2(0.25, -0.04) with Y-up in GLSL
             const bhX = vw * 0.5 + 0.25 * unit;
             const bhY = vh * 0.5 + 0.04 * unit;
-            const dx = bhX - (rect.left + Math.min(rect.width, 360) * 0.5);
-            const dy = bhY - (rect.top + rect.height * 0.5);
-            const clone = document.createElement('p');
-            clone.className = 'ly-suck-clone';
-            clone.textContent = prevLine.text;
-            clone.style.left = `${rect.left}px`;
-            clone.style.top = `${rect.top}px`;
-            clone.style.setProperty('--dx', `${dx.toFixed(1)}px`);
-            clone.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-            const layer = suckLayerRef.current;
-            while (layer.childElementCount >= 3) layer.firstElementChild?.remove();
-            layer.appendChild(clone);
-            window.setTimeout(() => clone.remove(), 1820);
+
+            const lineRect = prevEl.getBoundingClientRect();
+            const rawChars = Array.from(prevEl.querySelectorAll<HTMLElement>('.lyric-char'));
+            const sources =
+              rawChars.length > 0 && rawChars.length <= 56
+                ? rawChars
+                : Array.from(prevEl.querySelectorAll<HTMLElement>('.lyric-word'));
+
+            // Batch-read all DOM rects before writing anything (zero forced reflow)
+            type Piece = {
+              text: string;
+              left: number;
+              top: number;
+              cx: number;
+              cy: number;
+              dist: number;
+              isKey: boolean;
+              fontSize: string;
+            };
+            const computed = window.getComputedStyle(prevEl);
+            const fontSize = computed.fontSize;
+            const pieces: Piece[] = [];
+
+            if (sources.length > 0) {
+              for (const node of sources) {
+                const text = node.textContent ?? '';
+                if (!text.trim()) continue;
+                const r = node.getBoundingClientRect();
+                if (r.width === 0 || r.height === 0) continue;
+                const cx = r.left + r.width * 0.5;
+                const cy = r.top + r.height * 0.5;
+                pieces.push({
+                  text,
+                  left: r.left,
+                  top: r.top,
+                  cx,
+                  cy,
+                  dist: Math.hypot(bhX - cx, bhY - cy),
+                  isKey: node.classList.contains('is-key') || Boolean(node.closest('.is-key')),
+                  fontSize,
+                });
+              }
+            } else {
+              // Fallback when perChar highlight is off: split whole line text evenly
+              const words = prevLine.text.trim().split(/\s+/).slice(0, 12);
+              const w = Math.max(120, Math.min(lineRect.width, vw - lineRect.left - 24));
+              const step = w / Math.max(1, words.length);
+              words.forEach((word, wi) => {
+                const left = lineRect.left + wi * step;
+                const top = lineRect.top + Math.max(0, (lineRect.height - 32) * 0.5);
+                const cx = left + step * 0.5;
+                const cy = top + 16;
+                pieces.push({
+                  text: word,
+                  left,
+                  top,
+                  cx,
+                  cy,
+                  dist: Math.hypot(bhX - cx, bhY - cy),
+                  isKey: false,
+                  fontSize,
+                });
+              });
+            }
+
+            if (pieces.length > 0) {
+              let minDist = Infinity;
+              let maxDist = 0;
+              for (const p of pieces) {
+                if (p.dist < minDist) minDist = p.dist;
+                if (p.dist > maxDist) maxDist = p.dist;
+              }
+              const span = Math.max(1, maxDist - minDist);
+
+              const group = document.createElement('div');
+              group.className = 'ly-suck-group';
+
+              // Translucent tapered tidal cone connecting the line to the event horizon center
+              const anchorX = lineRect.left + Math.min(lineRect.width, 460) * 0.45;
+              const anchorY = lineRect.top + Math.min(lineRect.height, 96) * 0.5;
+              const coneDx = bhX - anchorX;
+              const coneDy = bhY - anchorY;
+              const coneLen = Math.hypot(coneDx, coneDy);
+              if (coneLen > 48) {
+                const cone = document.createElement('div');
+                cone.className = 'ly-suck-stream';
+                const coneH = Math.max(54, Math.min(128, lineRect.height * 1.4));
+                cone.style.left = `${anchorX.toFixed(1)}px`;
+                cone.style.top = `${(anchorY - coneH * 0.5).toFixed(1)}px`;
+                cone.style.width = `${coneLen.toFixed(1)}px`;
+                cone.style.height = `${coneH.toFixed(1)}px`;
+                cone.style.setProperty(
+                  '--cone-ang',
+                  `${((Math.atan2(coneDy, coneDx) * 180) / Math.PI).toFixed(2)}deg`,
+                );
+                group.appendChild(cone);
+              }
+
+              const frag = document.createDocumentFragment();
+              let maxEndMs = 1350;
+              for (const p of pieces) {
+                const dx = bhX - p.cx;
+                const dy = bhY - p.cy;
+                const normDist = (p.dist - minDist) / span; // 0 = closest to BH, 1 = farthest
+                // Near chars rip off first and whip in fast; far chars peel off behind into a funnel
+                const delay = Math.round(normDist * 460);
+                const dur = Math.round(880 + normDist * 440);
+                if (delay + dur > maxEndMs) maxEndMs = delay + dur;
+
+                // Normalize stretch angle to [-90, 90] so letters stretch radially without flipping upside down
+                let angDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+                if (angDeg > 90) angDeg -= 180;
+                else if (angDeg < -90) angDeg += 180;
+
+                // Subtle perpendicular arc right before crossing the horizon
+                const perpLen = Math.max(1, p.dist);
+                const swirlAmp = Math.min(26, 8 + normDist * 22);
+                const sx = (-dy / perpLen) * swirlAmp;
+                const sy = (dx / perpLen) * swirlAmp;
+
+                const ch = document.createElement('span');
+                ch.className = p.isKey ? 'ly-suck-char is-key' : 'ly-suck-char';
+                ch.textContent = p.text;
+                ch.style.left = `${p.left.toFixed(1)}px`;
+                ch.style.top = `${p.top.toFixed(1)}px`;
+                ch.style.fontSize = p.fontSize;
+                ch.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+                ch.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+                ch.style.setProperty('--sx', `${sx.toFixed(1)}px`);
+                ch.style.setProperty('--sy', `${sy.toFixed(1)}px`);
+                ch.style.setProperty('--ang', `${angDeg.toFixed(1)}deg`);
+                ch.style.setProperty('--delay', `${delay}ms`);
+                ch.style.setProperty('--dur', `${dur}ms`);
+                frag.appendChild(ch);
+              }
+              group.appendChild(frag);
+
+              const layer = suckLayerRef.current;
+              while (layer.childElementCount >= 2) layer.firstElementChild?.remove();
+              layer.appendChild(group);
+              window.setTimeout(() => group.remove(), maxEndMs + 140);
+            }
           }
         }
         activeRef.current = idx;
