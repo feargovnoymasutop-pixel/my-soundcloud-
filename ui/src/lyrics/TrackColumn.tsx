@@ -19,6 +19,7 @@ import { LyricsAudioCard } from './LyricsAudioCard';
 import { LyricsControls } from './LyricsControls';
 import { MediaView } from './MediaView';
 import { TrackWidgets } from './TrackWidgets';
+import doomHolderUrl from './assets/doom-holder.jpg';
 import './TrackColumn.css';
 
 function sameTrack(a: PlayerTrackView | undefined, b: PlayerTrackView | undefined): boolean {
@@ -99,8 +100,18 @@ const TrackArtwork = memo(function TrackArtwork({
 
   return (
     <>
-      <div className={`ly-art-wrap ${widthClass}`}>
-        <div className="ly-art-box" style={{ opacity: boxOpacity }}>
+      <div className={`ly-art-wrap ly-art-wrap--held ${widthClass}`}>
+        <div className="ly-doom-stage" aria-hidden="true">
+          <img
+            src={doomHolderUrl}
+            alt=""
+            draggable={false}
+            decoding="async"
+            className="ly-doom-bg"
+          />
+          <div className="ly-doom-vignette" />
+        </div>
+        <div className="ly-art-box is-held" style={{ opacity: boxOpacity }}>
           <span className="ly-art__pill" aria-hidden="true">
             ♪ {t('lyNowPlaying')}
           </span>

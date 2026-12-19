@@ -38,9 +38,9 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
   float v = 0.0;
   float amp = 0.5;
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     v += amp * noise(p);
-    p *= 2.03;
+    p *= 2.04;
     amp *= 0.5;
   }
   return v;
@@ -242,12 +242,12 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
     const uPlaying = gl.getUniformLocation(prog, 'u_playing');
 
     const resize = () => {
-      // Capped internal resolution (0.65x DPR, max 1024px wide) keeps GPU super fast
+      // Capped internal resolution (0.55x DPR, max 896x540) keeps WebView2 silky smooth
       const rect = canvas.getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const scale = gates.light ? 0.45 : 0.65;
-      const w = Math.max(240, Math.min(1024, Math.round(rect.width * dpr * scale)));
-      const h = Math.max(160, Math.min(720, Math.round(rect.height * dpr * scale)));
+      const scale = gates.light ? 0.4 : 0.55;
+      const w = Math.max(240, Math.min(896, Math.round(rect.width * dpr * scale)));
+      const h = Math.max(160, Math.min(540, Math.round(rect.height * dpr * scale)));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;

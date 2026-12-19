@@ -11,11 +11,14 @@
   animation: ly-panel-in 320ms var(--ease-apple) both;
 }
 
-/* Lighter glass blurs over WebGL black hole to keep WebView2 silky smooth */
+/* Disable live backdrop-filter re-blurring over WebGL black hole to eliminate frame drops */
 .ly-panel[data-blackhole="true"] .ly-card,
 .ly-panel[data-blackhole="true"] .ly-wcard,
-.ly-panel[data-blackhole="true"] .ly-audio {
-  backdrop-filter: blur(10px);
+.ly-panel[data-blackhole="true"] .ly-audio,
+.ly-panel[data-blackhole="true"] .ly-art__pill,
+.ly-panel[data-blackhole="true"] .ly-art__dur {
+  backdrop-filter: none;
+  background: rgb(14 14 19 / 0.86);
 }
 
 html[data-perf="light"] .ly-panel {
