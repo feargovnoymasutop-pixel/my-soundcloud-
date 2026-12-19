@@ -64,7 +64,7 @@ void main() {
   vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
 
   // Subtle shift so the black hole sits dramatically behind the lyrics right-center
-  vec2 bhPos = vec2(0.18, -0.02);
+  vec2 bhPos = vec2(0.25, -0.04);
   vec2 p = uv - bhPos;
   float r = length(p);
   float ang = atan(p.y, p.x);
@@ -102,17 +102,17 @@ void main() {
   float photon = exp(-pow((r - rs * 1.06) / 0.012, 2.0));
 
   // Warm realistic plasma blended subtly with user's chosen accent color
-  vec3 warmCore = vec3(1.0, 0.93, 0.82);
-  vec3 plasmaEdge = mix(vec3(0.92, 0.46, 0.22), u_accent, 0.32);
-  vec3 diskColor = mix(plasmaEdge, warmCore, smoothstep(0.25, 0.85, streak));
+  vec3 warmCore = vec3(1.0, 0.9, 0.76);
+  vec3 plasmaEdge = mix(vec3(0.86, 0.42, 0.2), u_accent, 0.28);
+  vec3 diskColor = mix(plasmaEdge, warmCore, smoothstep(0.28, 0.88, streak));
 
   float frontMask = smoothstep(0.05, -0.06, dp.y);
-  col += diskColor * diskBand * (0.35 + 0.95 * streak) * doppler * (0.75 + 0.55 * frontMask);
-  col += diskColor * archBand * (0.45 + 0.85 * archStreak) * 0.9;
-  col += mix(warmCore, u_accent, 0.22) * photon * 1.15;
+  col += diskColor * diskBand * (0.28 + 0.72 * streak) * doppler * (0.68 + 0.45 * frontMask);
+  col += diskColor * archBand * (0.35 + 0.65 * archStreak) * 0.72;
+  col += mix(warmCore, u_accent, 0.22) * photon * 0.62;
 
   // Soft gravitational glow halo
-  col += plasmaEdge * exp(-r * 3.1) * 0.16;
+  col += plasmaEdge * exp(-r * 3.2) * 0.13;
 
   // Event horizon shadow (pure black center, crisp anti-aliased edge)
   float shadow = smoothstep(rs * 0.96, rs * 1.05, r);

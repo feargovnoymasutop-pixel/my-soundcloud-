@@ -96,6 +96,7 @@ function PopOutIcon({ size = 12 }: { size?: number }) {
 export const DynamicIsland = memo(function DynamicIsland() {
   const t = useT();
   const enabled = useIslandEnabled();
+  const lyricsOpen = useSlice('ui.lyrics_panel', (p) => Boolean(p?.open));
   const track = useSlice('ui.player_track', (v) =>
     v?.urn
       ? {
@@ -267,7 +268,7 @@ export const DynamicIsland = memo(function DynamicIsland() {
       .catch(() => {});
   }, []);
 
-  if (!enabled || !track) return null;
+  if (!enabled || !track || lyricsOpen) return null;
 
   const [r, g, b] = paletteRgb;
   const cls = [

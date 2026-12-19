@@ -94,6 +94,10 @@
   transform: translate3d(8px, 0, 0) scale(0.96);
 }
 
+.ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="active"] {
+  text-shadow: 0 2px 18px rgb(0 0 0 / 0.9), 0 0 8px rgb(0 0 0 / 0.72);
+}
+
 /* When 3D black hole is active (tracks without video), pull past lyrics into the event horizon */
 .ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="past-near"] {
   opacity: 0.38;
