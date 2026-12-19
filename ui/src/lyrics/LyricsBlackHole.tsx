@@ -77,8 +77,8 @@ void main() {
     col += vec3(0.85, 0.88, 0.95) * smoothstep(0.9965, 1.0, starCell) * twinkle * 0.55;
   }
 
-  // Distant glowing Sun (upper-left cosmic light source balancing the black hole)
-  vec2 sunPos = vec2(-0.56, 0.34);
+  // Distant glowing Sun (upper center-left open sky, balancing the black hole)
+  vec2 sunPos = vec2(-0.14, 0.34);
   vec2 sp = uv - sunPos;
   float sr = length(sp);
   float sunAng = atan(sp.y, sp.x);

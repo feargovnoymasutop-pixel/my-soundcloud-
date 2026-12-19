@@ -98,45 +98,76 @@
   text-shadow: 0 2px 18px rgb(0 0 0 / 0.9), 0 0 8px rgb(0 0 0 / 0.72);
 }
 
-/* When 3D black hole is active (tracks without video), pull & spiral past lyrics into the event horizon */
+/* When 3D black hole is active (tracks without video), real flying clones spiral into the BH center */
 .ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="past-near"] {
-  opacity: 0.52;
-  transform-origin: 60% 50%;
-  transform: translate3d(28px, -6px, 0) scale(0.84) rotate(-2.5deg);
-  transition-duration: 0.65s;
-  transition-timing-function: cubic-bezier(0.32, 0.08, 0.48, 0.96);
+  opacity: 0.14;
+  transform: translate3d(10px, 0, 0) scale(0.92);
+  transition-duration: 0.35s;
 }
 
 .ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="past"] {
   opacity: 0;
   pointer-events: none;
-  transform-origin: 72% 50%;
-  animation: ly-suck-into-hole 1.05s cubic-bezier(0.58, 0.04, 0.85, 0.25) forwards;
+  transition-duration: 0.25s;
 }
 
-@keyframes ly-suck-into-hole {
+.ly-suck-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.ly-suck-clone {
+  position: fixed;
+  margin: 0;
+  font-size: clamp(24px, 2.5vw, 34px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: rgb(255 245 230 / 0.96);
+  text-shadow:
+    0 0 14px rgb(255 186 112 / 0.55),
+    0 2px 10px rgb(0 0 0 / 0.8);
+  white-space: nowrap;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: ly-vortex-pull 1750ms cubic-bezier(0.42, 0.02, 0.78, 0.22) forwards;
+}
+
+@keyframes ly-vortex-pull {
   0% {
-    opacity: 0.55;
-    transform: translate3d(28px, -6px, 0) scale(0.84, 0.84) rotate(-2.5deg);
+    opacity: 0.95;
+    transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1, 1);
   }
-  38% {
-    opacity: 0.42;
-    transform: translate3d(92px, 14px, 0) scale(0.68, 0.52) rotate(-14deg) skewX(-12deg);
+  28% {
+    opacity: 0.92;
+    color: rgb(255 220 175 / 0.95);
+    transform: translate3d(calc(var(--dx) * 0.22), calc(var(--dy) * 0.14 - 22px), 0)
+      rotate(-8deg) scale(0.9, 0.82);
   }
-  72% {
-    opacity: 0.18;
-    transform: translate3d(164px, 28px, 0) scale(0.34, 0.18) rotate(-32deg) skewX(-24deg);
+  62% {
+    opacity: 0.72;
+    color: rgb(255 170 105 / 0.88);
+    transform: translate3d(calc(var(--dx) * 0.64), calc(var(--dy) * 0.58 + 18px), 0)
+      rotate(-32deg) scale(0.68, 0.36) skewX(-18deg);
+  }
+  86% {
+    opacity: 0.34;
+    color: rgb(255 130 70 / 0.65);
+    transform: translate3d(calc(var(--dx) * 0.92), calc(var(--dy) * 0.92 - 6px), 0)
+      rotate(-64deg) scale(0.28, 0.12) skewX(-28deg);
   }
   100% {
     opacity: 0;
-    transform: translate3d(210px, 34px, 0) scale(0.04, 0.02) rotate(-52deg) skewX(-30deg);
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(-92deg) scale(0.02, 0.01) skewX(-34deg);
   }
 }
 
-html[data-perf="light"] .ly-panel[data-blackhole="true"] .ly-sync--panel .lyric-line[data-state="past"] {
-  animation: none;
-  opacity: 0.08;
-  transform: translate3d(42px, 0, 0) scale(0.75);
+html[data-perf="light"] .ly-suck-layer {
+  display: none;
 }
 
 .ly-sync--compact .lyric-line[data-state="past-near"],

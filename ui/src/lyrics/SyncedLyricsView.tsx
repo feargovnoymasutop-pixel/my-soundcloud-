@@ -56,6 +56,7 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
   const lineElsRef = useRef<HTMLElement[]>([]);
   const charElsRef = useRef<HTMLElement[][]>([]);
   const pauseBarsRef = useRef<Array<HTMLElement | null>>([]);
+  const suckLayerRef = useRef<HTMLDivElement | null>(null);
 
   const onPick = useCallback(
     (time: number) => {
@@ -170,6 +171,41 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
 
       if (lineChanged) {
         const prev = activeRef.current;
+        // Spawn a GPU flying clone of the line that just ended, spiraling into the 3D black hole center
+        if (
+          variant === 'panel' &&
+          !gates.light &&
+          !gates.reduced &&
+          prev >= 0 &&
+          prev !== idx &&
+          container.closest('[data-blackhole="true"]') &&
+          suckLayerRef.current
+        ) {
+          const prevEl = lineEls[prev];
+          const prevLine = linesRef.current[prev];
+          if (prevEl && prevLine && !prevLine.pause && prevLine.text.trim()) {
+            const rect = prevEl.getBoundingClientRect();
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const unit = Math.min(vw, vh);
+            // Matches shader bhPos = vec2(0.25, -0.04) with Y-up in GLSL
+            const bhX = vw * 0.5 + 0.25 * unit;
+            const bhY = vh * 0.5 + 0.04 * unit;
+            const dx = bhX - (rect.left + Math.min(rect.width, 360) * 0.5);
+            const dy = bhY - (rect.top + rect.height * 0.5);
+            const clone = document.createElement('p');
+            clone.className = 'ly-suck-clone';
+            clone.textContent = prevLine.text;
+            clone.style.left = `${rect.left}px`;
+            clone.style.top = `${rect.top}px`;
+            clone.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+            clone.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+            const layer = suckLayerRef.current;
+            while (layer.childElementCount >= 3) layer.firstElementChild?.remove();
+            layer.appendChild(clone);
+            window.setTimeout(() => clone.remove(), 1820);
+          }
+        }
         activeRef.current = idx;
         progressRef.current = 0;
         for (let i = 0; i < lineEls.length; i += 1) {
@@ -245,13 +281,14 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
       container.removeEventListener('touchstart', markManual);
       container.removeEventListener('pointerdown', markManual);
     };
-  }, [urn, lines, perChar, variant]);
+  }, [urn, lines, perChar, variant, gates.light, gates.reduced]);
 
   const fadeCls = variant === 'compact' ? 'ly-fade ly-fade--compact' : 'ly-fade ly-fade--panel';
   const cls = variant === 'compact' ? 'ly-sync ly-sync--compact' : 'ly-sync ly-sync--panel';
 
   return (
     <div className={fadeCls}>
+      {variant === 'panel' && <div ref={suckLayerRef} className="ly-suck-layer" aria-hidden="true" />}
       <div ref={containerRef} data-highlight={perChar ? 'word' : 'line'} className={cls}>
         <div className="ly-sync__list">
           {lines.map((line, i) => (
