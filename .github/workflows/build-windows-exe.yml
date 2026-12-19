@@ -8,11 +8,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-exe-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows-exe:
     runs-on: windows-latest
+    timeout-minutes: 45
     env:
       CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +45,8 @@ jobs:
       - name: Install Rust toolchain
         shell: bash
         run: bash scripts/ci-toolchain.sh
+
+      - uses: Swatinem/rust-cache@v2
 
       - name: Build UI (embedded into EXE)
         working-directory: ui
