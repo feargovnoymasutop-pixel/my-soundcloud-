@@ -5,6 +5,8 @@ import earthCloudsUrl from './assets/planets/earth_clouds.jpg';
 import earthUrl from './assets/planets/earth.jpg';
 import jupiterUrl from './assets/planets/jupiter.jpg';
 import marsUrl from './assets/planets/mars.jpg';
+import moonUrl from './assets/planets/moon.jpg';
+import sunUrl from './assets/planets/sun.jpg';
 import './LyricsBlackHole.css';
 
 const VERT = `
@@ -14,8 +16,9 @@ void main() {
 }
 `;
 
-// Crisp analytic 4K Black Hole + TRUE 3D ray-sphere Earth (with rotating clouds, oceans, Rayleigh rim),
-// Jupiter, and Mars using real 2048x1024 NASA/SolarSystemScope textures (mipmapped, ZERO blur!).
+// True 3D WebGL ray-sphere cosmic scene using 6 real 2048x1024 NASA/SolarSystemScope textures:
+// boiling 3D Sun + corona/flares, 3D Earth with rotating clouds & oceans, 3D Jupiter, 3D Mars,
+// and 3D cratered Moon/asteroid comet tumbling toward the Gargantua black hole.
 const FRAG = `
 precision highp float;
 uniform vec2 u_res;
@@ -27,9 +30,12 @@ uniform sampler2D u_earth;
 uniform sampler2D u_clouds;
 uniform sampler2D u_jupiter;
 uniform sampler2D u_mars;
-uniform vec4 u_p0; // Earth: xy = center uv, z = radius, w = alpha
-uniform vec4 u_p1; // Jupiter: xy = center uv, z = radius, w = alpha
-uniform vec4 u_p2; // Mars: xy = center uv, z = radius, w = alpha
+uniform sampler2D u_sun;
+uniform sampler2D u_moon;
+uniform vec4 u_p0; // Earth
+uniform vec4 u_p1; // Jupiter
+uniform vec4 u_p2; // Mars
+uniform vec4 u_p3; // 3D cratered moon/comet nucleus
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -59,6 +65,54 @@ float snowLayer(vec2 uv, float scale, float speed, float seed) {
   return smoothstep(r, r * 0.12, d) * (0.4 + 0.6 * fract(n * 11.7));
 }
 
+// Real 3D boiling Sun with dual-layer rotating 2K photosphere, limb darkening, flaring corona & soft anamorphic bloom
+vec4 renderSun3D(vec2 uv, vec2 center, float radius, float time) {
+  vec2 sp = uv - center;
+  vec2 q = sp / radius;
+  float d2 = dot(q, q);
+  float d = sqrt(d2);
+  float ang = atan(sp.y, sp.x);
+
+  // Dynamic coronal streamers (continuous seamless periodic waves, zero atan seam)
+  float coronaWave = 0.72 + 0.22 * sin(ang * 5.0 + time * 0.32) + 0.14 * cos(ang * 9.0 - time * 0.21);
+  float innerCorona = exp(-max(d - 0.95, 0.0) * 6.4) * coronaWave * 0.85;
+  float outerCorona = exp(-max(d - 0.85, 0.0) * 1.95) * 0.36;
+  // Soft Gaussian cinematic anamorphic lens flare (zero hard rectangular stripe!)
+  float flareH = exp(-pow(sp.y / (radius * 0.24), 2.0)) * exp(-pow(sp.x / (radius * 5.4), 2.0)) * 0.34;
+  float flareV = exp(-pow(sp.x / (radius * 0.22), 2.0)) * exp(-pow(sp.y / (radius * 2.8), 2.0)) * 0.09;
+
+  vec3 col = vec3(1.0, 0.56, 0.18) * innerCorona
+           + vec3(0.95, 0.42, 0.12) * outerCorona
+           + vec3(1.0, 0.82, 0.56) * (flareH + flareV);
+  float alpha = clamp(innerCorona * 0.95 + outerCorona + flareH + flareV, 0.0, 1.0);
+
+  if (d2 < 1.0) {
+    float nz = sqrt(max(0.0, 1.0 - d2));
+    vec3 N = vec3(q.x, q.y, nz);
+    // Dual counter-rotating samples of real 2K SDO solar surface texture -> living boiling plasma
+    float u1 = fract(atan(N.x, N.z) / TAU + 0.5 + time * 0.022);
+    float v1 = clamp(0.5 - asin(clamp(N.y, -1.0, 1.0)) / PI, 0.0, 1.0);
+    float u2 = fract(atan(N.x, N.z) / TAU + 0.5 - time * 0.011 + 0.37);
+    float v2 = clamp(0.5 - asin(clamp(N.y, -1.0, 1.0)) / PI + sin(time * 0.12 + u1 * TAU) * 0.004, 0.0, 1.0);
+    vec3 s1 = texture2D(u_sun, vec2(u1, v1)).rgb;
+    vec3 s2 = texture2D(u_sun, vec2(u2, v2)).rgb;
+    vec3 surface = mix(s1, s2, 0.38);
+
+    // Physical Eddington-style solar limb darkening (fiery red-orange edge, white-hot center)
+    float limb = pow(max(0.0, nz), 0.45);
+    vec3 sunTint = mix(vec3(1.0, 0.36, 0.08), vec3(1.0, 0.96, 0.82), limb);
+    vec3 discCol = surface * sunTint * (1.28 + 0.36 * limb);
+    // Blazing bright white-gold hot core granulation highlights
+    discCol += vec3(1.0, 0.92, 0.72) * pow(max(0.0, surface.r), 3.0) * 0.42;
+
+    // Anti-aliased chromosphere edge transition
+    float edge = smoothstep(1.0, 0.94, d);
+    col = mix(col, discCol, edge);
+    alpha = max(alpha, edge);
+  }
+  return vec4(col, alpha);
+}
+
 // Analytic 3D ray-sphere intersection with real equirectangular texture, axial tilt, Lambert lighting & Fresnel rim
 vec4 renderPlanet3D(
   vec2 uv,
@@ -67,7 +121,7 @@ vec4 renderPlanet3D(
   float spin,
   float tiltRad,
   vec3 atmoColor,
-  int isEarth
+  int kind // 0 = generic planet, 1 = Earth (clouds + ocean spec), 2 = comet/moon (bright fiery coma edge)
 ) {
   if (pData.w <= 0.005 || pData.z <= 0.002) return vec4(0.0);
   vec2 q = (uv - pData.xy) / pData.z;
@@ -75,22 +129,20 @@ vec4 renderPlanet3D(
   float d = sqrt(d2);
   vec3 sunDir = normalize(vec3(0.68, 0.42, 0.60));
 
-  // Soft outer Rayleigh atmospheric glow beyond sphere silhouette
-  float halo = exp(-max(d - 1.0, 0.0) * 9.5) * step(0.95, d) * 0.48;
-  float sunHaloSide = 0.45 + 0.55 * max(0.0, dot(normalize(q + 0.0001), sunDir.xy));
+  float haloStr = kind == 2 ? 0.72 : 0.48;
+  float haloFall = kind == 2 ? 5.2 : 9.5;
+  float halo = exp(-max(d - 1.0, 0.0) * haloFall) * step(0.92, d) * haloStr;
+  float sunHaloSide = kind == 2 ? 0.85 : (0.45 + 0.55 * max(0.0, dot(normalize(q + 0.0001), sunDir.xy)));
   vec3 col = atmoColor * halo * sunHaloSide;
   float alpha = halo * sunHaloSide * pData.w;
 
   if (d2 < 1.0) {
     float nz = sqrt(max(0.0, 1.0 - d2));
     vec3 N = vec3(q.x, q.y, nz);
-
-    // Apply realistic planetary axial tilt
     float ct = cos(tiltRad);
     float st = sin(tiltRad);
     vec3 Nt = vec3(N.x * ct - N.y * st, N.x * st + N.y * ct, N.z);
 
-    // Equirectangular spherical projection (north pole up)
     float u = fract(atan(Nt.x, Nt.z) / TAU + 0.5 + spin);
     float v = clamp(0.5 - asin(clamp(Nt.y, -1.0, 1.0)) / PI, 0.0, 1.0);
     vec3 surf = texture2D(tex, vec2(u, v)).rgb;
@@ -98,23 +150,25 @@ vec4 renderPlanet3D(
     float diff = max(0.0, dot(N, sunDir));
     float light = 0.06 + 1.08 * smoothstep(-0.08, 0.95, diff);
 
-    if (isEarth == 1) {
+    if (kind == 1) {
       float cu = fract(u + spin * 0.28);
       float cloud = texture2D(u_clouds, vec2(cu, v)).r;
-      // Subtle specular glint over Earth's blue oceans (where red < blue and no thick clouds)
       float isOcean = smoothstep(0.02, 0.14, surf.b - surf.r) * (1.0 - cloud);
       vec3 H = normalize(sunDir + vec3(0.0, 0.0, 1.0));
       float spec = pow(max(0.0, dot(N, H)), 36.0) * isOcean * 0.65;
       vec3 earthCol = mix(surf, vec3(0.95, 0.97, 1.0), cloud * 0.72);
       float fres = pow(1.0 - nz, 2.8) * (0.38 + 0.62 * max(0.0, diff + 0.18));
       col = earthCol * light + vec3(1.0, 0.96, 0.88) * spec + atmoColor * fres * 1.15;
+    } else if (kind == 2) {
+      // Cratered icy-rocky comet/moon with bright heated rim facing the black hole & sun
+      float fres = pow(1.0 - nz, 2.2);
+      col = surf * (0.14 + 1.2 * smoothstep(-0.15, 0.95, diff)) + atmoColor * fres * 1.05;
     } else {
       float fres = pow(1.0 - nz, 3.2) * (0.28 + 0.72 * max(0.0, diff + 0.1));
       col = surf * light + atmoColor * fres * 0.68;
     }
 
-    // Crisp sub-pixel anti-aliased sphere edge
-    float edge = smoothstep(1.0, 0.972, d);
+    float edge = smoothstep(1.0, 0.965, d);
     alpha = max(alpha, edge * pData.w);
     col = mix(atmoColor * halo * sunHaloSide, col, edge);
   }
@@ -137,7 +191,12 @@ void main() {
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 
-  // Render crisp 3D planets behind the foreground accretion ring & event horizon shadow
+  // Real 3D boiling Sun in upper-right open sky (rendered FIRST so debris & snow can pass in front)
+  vec4 sun = renderSun3D(uv, vec2(0.56, 0.30), 0.068, u_time);
+  col = mix(col, sun.rgb, sun.a);
+  alpha = max(alpha, sun.a);
+
+  // Real 3D planets & cratered comet nucleus behind foreground accretion disk & event horizon shadow
   vec4 pl2 = renderPlanet3D(uv, u_p2, u_mars, u_time * 0.048, 0.42, vec3(0.95, 0.52, 0.32), 0);
   col = mix(col, pl2.rgb, pl2.a);
   alpha = max(alpha, pl2.a);
@@ -150,7 +209,12 @@ void main() {
   col = mix(col, pl0.rgb, pl0.a);
   alpha = max(alpha, pl0.a);
 
-  // Subtle outer gravitational lensing swirl wisps
+  // 3D tumbling cratered Moon / comet nucleus with glowing cyan coma
+  vec4 pl3 = renderPlanet3D(uv, u_p3, u_moon, u_time * 0.16, -0.55, vec3(0.58, 0.88, 1.0), 2);
+  col = mix(col, pl3.rgb, pl3.a);
+  alpha = max(alpha, pl3.a);
+
+  // Outer gravitational lensing swirl wisps
   float outerBand = exp(-pow((r - rs * 1.62) / 0.11, 2.0));
   float outerWave = smoothstep(0.32, 0.92, plasmaBand(r, ang, t * 0.7));
   vec3 wispCol = mix(vec3(0.36, 0.62, 1.0), vec3(0.95, 0.72, 0.56), 0.36);
@@ -186,7 +250,7 @@ void main() {
   col += diskCol * archA;
   alpha = max(alpha, clamp(archA, 0.0, 1.0));
 
-  // Crisp inner photon ring + delicate icy relativistic rim
+  // Razor-sharp inner photon ring + delicate icy relativistic rim
   float photon = exp(-pow((r - rs * 1.045) / 0.0075, 2.0));
   float rimCyan = exp(-pow((r - rs * 1.09) / 0.02, 2.0));
   col += mix(hotWhite, vec3(0.86, 0.95, 1.0), 0.3) * photon * 0.84;
@@ -198,7 +262,7 @@ void main() {
   col += mix(goldEdge, vec3(0.45, 0.65, 1.0), 0.25) * haloG;
   alpha = max(alpha, haloG);
 
-  // Pure pitch-black event horizon shadow (cleanly occludes falling planets!)
+  // Pure pitch-black event horizon shadow (cleanly occludes falling planets & comets!)
   float shadowMask = 1.0 - smoothstep(rs * 0.975, rs * 1.028, r);
   col = mix(col, vec3(0.004, 0.005, 0.009), shadowMask);
   alpha = max(alpha, shadowMask);
@@ -214,7 +278,7 @@ void main() {
     alpha = max(alpha, sVal * 0.94);
   }
 
-  gl_FragColor = vec4(clamp(col, 0.0, 1.15), clamp(alpha, 0.0, 1.0));
+  gl_FragColor = vec4(clamp(col, 0.0, 1.18), clamp(alpha, 0.0, 1.0));
 }
 `;
 
@@ -269,7 +333,6 @@ function createPlanetTexture(
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    // All 4 textures are exact power-of-two (2048x1024) -> crisp hardware trilinear mipmaps!
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -289,7 +352,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-// Pre-render ultra-crisp 4K static cosmic backdrop (nebula, pinpoint stars, diffraction spikes, glowing Sun)
+// Pure 4K deep-space starfield & nebula backdrop (NO flat fake 2D Sun disc!)
 function paintStaticBackdrop(canvas: HTMLCanvasElement, w: number, h: number): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
@@ -297,8 +360,6 @@ function paintStaticBackdrop(canvas: HTMLCanvasElement, w: number, h: number): v
   const unit = Math.min(w, h);
   const bhX = w * 0.5 + 0.25 * unit;
   const bhY = h * 0.5 + 0.04 * unit;
-  const sunX = w * 0.5 + 0.56 * unit;
-  const sunY = h * 0.5 - 0.3 * unit;
 
   const base = ctx.createRadialGradient(bhX, bhY, unit * 0.05, w * 0.48, h * 0.5, Math.max(w, h) * 0.85);
   base.addColorStop(0, '#090b14');
@@ -310,9 +371,9 @@ function paintStaticBackdrop(canvas: HTMLCanvasElement, w: number, h: number): v
   const nebulae: Array<[number, number, number, string]> = [
     [w * 0.28, h * 0.36, unit * 0.62, 'rgba(34, 58, 118, 0.16)'],
     [w * 0.68, h * 0.62, unit * 0.56, 'rgba(56, 36, 98, 0.14)'],
-    [w * 0.78, h * 0.22, unit * 0.42, 'rgba(130, 80, 38, 0.13)'],
+    [w * 0.78, h * 0.22, unit * 0.42, 'rgba(128, 72, 34, 0.11)'],
     [w * 0.16, h * 0.78, unit * 0.5, 'rgba(24, 62, 92, 0.14)'],
-    [bhX, bhY, unit * 0.48, 'rgba(150, 74, 30, 0.12)'],
+    [bhX, bhY, unit * 0.48, 'rgba(148, 72, 28, 0.12)'],
   ];
   for (const [nx, ny, nr, color] of nebulae) {
     const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, nr);
@@ -334,78 +395,39 @@ function paintStaticBackdrop(canvas: HTMLCanvasElement, w: number, h: number): v
   ctx.restore();
 
   const palette = ['#ffffff', '#dce9ff', '#bfd8ff', '#fff4dc', '#ffe2b6'];
-  for (let i = 0; i < 980; i += 1) {
+  for (let i = 0; i < 1100; i += 1) {
     const sx = rng() * w;
     const sy = rng() * h;
     const tier = rng();
-    const sr = tier > 0.96 ? (1.35 + rng() * 0.9) * (unit / 900) : tier > 0.75 ? (0.8 + rng() * 0.55) * (unit / 900) : (0.45 + rng() * 0.35) * (unit / 900);
-    ctx.globalAlpha = tier > 0.96 ? 0.95 : 0.25 + rng() * 0.62;
+    const sr =
+      tier > 0.97
+        ? (1.3 + rng() * 0.85) * (unit / 900)
+        : tier > 0.78
+          ? (0.78 + rng() * 0.5) * (unit / 900)
+          : (0.42 + rng() * 0.32) * (unit / 900);
+    ctx.globalAlpha = tier > 0.97 ? 0.95 : 0.22 + rng() * 0.64;
     ctx.fillStyle = palette[Math.floor(rng() * palette.length)] ?? '#ffffff';
     ctx.beginPath();
-    ctx.arc(sx, sy, Math.max(0.65, sr), 0, Math.PI * 2);
+    ctx.arc(sx, sy, Math.max(0.6, sr), 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
 
-  for (let i = 0; i < 10; i += 1) {
+  // Soft photographic hero stars with gentle Gaussian halos (no hard vector lines!)
+  for (let i = 0; i < 14; i += 1) {
     const hx = rng() * w;
     const hy = rng() * h;
     if (Math.hypot(hx - bhX, hy - bhY) < unit * 0.24) continue;
-    const len = unit * (0.016 + rng() * 0.018);
-    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, len * 0.65);
-    hg.addColorStop(0, 'rgba(255,255,255,0.95)');
-    hg.addColorStop(0.25, 'rgba(195,222,255,0.45)');
+    const rad = unit * (0.008 + rng() * 0.01);
+    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, rad);
+    hg.addColorStop(0, 'rgba(255,255,255,0.98)');
+    hg.addColorStop(0.22, i % 3 === 0 ? 'rgba(255,222,175,0.42)' : 'rgba(185,220,255,0.44)');
     hg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = hg;
     ctx.beginPath();
-    ctx.arc(hx, hy, len * 0.65, 0, Math.PI * 2);
+    ctx.arc(hx, hy, rad, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(220,236,255,0.5)';
-    ctx.lineWidth = Math.max(0.8, unit * 0.0012);
-    ctx.beginPath();
-    ctx.moveTo(hx - len, hy);
-    ctx.lineTo(hx + len, hy);
-    ctx.moveTo(hx, hy - len * 0.85);
-    ctx.lineTo(hx, hy + len * 0.85);
-    ctx.stroke();
   }
-
-  // Crisp realistic distant Sun in upper-right open sky
-  const sunR = unit * 0.056;
-  const halo = ctx.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 5.2);
-  halo.addColorStop(0, 'rgba(255, 226, 168, 0.48)');
-  halo.addColorStop(0.25, 'rgba(255, 164, 72, 0.2)');
-  halo.addColorStop(0.65, 'rgba(210, 96, 36, 0.06)');
-  halo.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, sunR * 5.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  const flareW = sunR * 7.2;
-  const flareG = ctx.createLinearGradient(sunX - flareW, sunY, sunX + flareW, sunY);
-  flareG.addColorStop(0, 'rgba(255,220,160,0)');
-  flareG.addColorStop(0.5, 'rgba(255,232,188,0.28)');
-  flareG.addColorStop(1, 'rgba(255,220,160,0)');
-  ctx.fillStyle = flareG;
-  ctx.fillRect(sunX - flareW, sunY - Math.max(1.5, sunR * 0.08), flareW * 2, Math.max(3, sunR * 0.16));
-
-  const disc = ctx.createRadialGradient(
-    sunX - sunR * 0.16,
-    sunY - sunR * 0.16,
-    sunR * 0.1,
-    sunX,
-    sunY,
-    sunR,
-  );
-  disc.addColorStop(0, '#fffdf4');
-  disc.addColorStop(0.62, '#ffe5a8');
-  disc.addColorStop(0.88, '#ff9c3e');
-  disc.addColorStop(1, 'rgba(255, 118, 28, 0.15)');
-  ctx.fillStyle = disc;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-  ctx.fill();
 
   const vig = ctx.createRadialGradient(w * 0.55, h * 0.5, unit * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
@@ -414,13 +436,13 @@ function paintStaticBackdrop(canvas: HTMLCanvasElement, w: number, h: number): v
   ctx.fillRect(0, 0, w, h);
 }
 
-type Meteor = {
+type Comet = {
   angle: number;
   rNorm: number;
   speed: number;
   size: number;
   warm: boolean;
-  tailLen: number;
+  tailArc: number;
 };
 
 type OrbitPlanet = {
@@ -500,8 +522,8 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
     const uP0 = gl.getUniformLocation(prog, 'u_p0');
     const uP1 = gl.getUniformLocation(prog, 'u_p1');
     const uP2 = gl.getUniformLocation(prog, 'u_p2');
+    const uP3 = gl.getUniformLocation(prog, 'u_p3');
 
-    // Bind real 2048x1024 NASA/SolarSystemScope textures (trilinear mipmaps for true 4K sharpness)
     let dirty = true;
     const markDirty = () => {
       dirty = true;
@@ -510,26 +532,30 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
     const texClouds = createPlanetTexture(gl, earthCloudsUrl, [0, 0, 0], markDirty);
     const texJupiter = createPlanetTexture(gl, jupiterUrl, [168, 134, 102], markDirty);
     const texMars = createPlanetTexture(gl, marsUrl, [148, 76, 54], markDirty);
+    const texSun = createPlanetTexture(gl, sunUrl, [255, 168, 56], markDirty);
+    const texMoon = createPlanetTexture(gl, moonUrl, [160, 175, 195], markDirty);
 
     gl.uniform1i(gl.getUniformLocation(prog, 'u_earth'), 0);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_clouds'), 1);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_jupiter'), 2);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_mars'), 3);
+    gl.uniform1i(gl.getUniformLocation(prog, 'u_sun'), 4);
+    gl.uniform1i(gl.getUniformLocation(prog, 'u_moon'), 5);
 
     const rng = mulberry32(20261220);
-    // Earth starts prominently visible in upper-left space spiraling gently toward the black hole!
-    const planets: [OrbitPlanet, OrbitPlanet, OrbitPlanet] = [
+    const planets: [OrbitPlanet, OrbitPlanet, OrbitPlanet, OrbitPlanet] = [
       { angle: 2.38, startR: 0.56, radius: 0.095, speed: 0.014, progress: 0.2, tint: '112,196,255' }, // Earth
       { angle: -0.78, startR: 0.68, radius: 0.088, speed: 0.012, progress: 0.08, tint: '255,212,164' }, // Jupiter
       { angle: -2.42, startR: 0.72, radius: 0.056, speed: 0.019, progress: 0.44, tint: '255,148,96' }, // Mars
+      { angle: 0.92, startR: 0.56, radius: 0.026, speed: 0.032, progress: 0.24, tint: '132,218,255' }, // 3D Comet/Moon
     ];
-    const meteors: Meteor[] = Array.from({ length: 16 }, (_, i) => ({
+    const comets: Comet[] = Array.from({ length: 14 }, (_, i) => ({
       angle: rng() * Math.PI * 2,
-      rNorm: 0.24 + rng() * 0.76,
-      speed: 0.14 + rng() * 0.26,
-      size: 1.4 + rng() * 2.1,
-      warm: i % 3 !== 0,
-      tailLen: 0.18 + rng() * 0.3,
+      rNorm: 0.25 + rng() * 0.74,
+      speed: 0.14 + rng() * 0.24,
+      size: 1.8 + rng() * 2.4,
+      warm: i % 2 === 0,
+      tailArc: 0.28 + rng() * 0.34,
     }));
 
     let cssW = 1280;
@@ -540,7 +566,7 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       cssH = Math.max(200, rect.height || window.innerHeight);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      // Layer 1: TRUE 4K-crisp static backdrop (up to 2560px wide, rendered ONCE)
+      // Layer 1: TRUE 4K-crisp static cosmic backdrop (up to 2560px)
       const bgScale = Math.min(dpr, 2560 / cssW);
       const bw = Math.round(cssW * bgScale);
       const bh = Math.round(cssH * bgScale);
@@ -550,8 +576,8 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         paintStaticBackdrop(bgCanvas, bw, bh);
       }
 
-      // Layer 2: Crisp native WebGL (up to 1920px wide -> razor sharp 3D planets & photon ring)
-      const glScale = gates.light ? 0.65 : Math.min(dpr, 1920 / cssW);
+      // Layer 2: Crisp native WebGL (up to 2048px wide -> razor sharp 3D Sun, Earth, Jupiter, Mars, Moon & BH)
+      const glScale = gates.light ? 0.65 : Math.min(dpr, 2048 / cssW);
       const gw = Math.max(320, Math.round(cssW * glScale));
       const gh = Math.max(200, Math.round(cssH * glScale));
       if (glCanvas.width !== gw || glCanvas.height !== gh) {
@@ -560,7 +586,7 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         gl.viewport(0, 0, gw, gh);
       }
 
-      // Layer 3: Crisp 2D debris tails & meteorites
+      // Layer 3: Crisp curved comet ionization tails & spark trails
       const fxScale = gates.light ? 0.65 : Math.min(dpr, 1600 / cssW);
       const fw = Math.round(cssW * fxScale);
       const fh = Math.round(cssH * fxScale);
@@ -572,6 +598,76 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       dirty = true;
     };
     resize();
+
+    // Helper: draw seamless continuous tapered volumetric plasma tail (zero overlapping circles/beads!)
+    const drawCurvedTail = (
+      bhX: number,
+      bhY: number,
+      unit: number,
+      headAng: number,
+      headR: number,
+      arcSpan: number,
+      drSpan: number,
+      width: number,
+      alpha: number,
+      warm: boolean,
+      isHero = false,
+      dir = 1,
+    ) => {
+      const steps = isHero ? 20 : 10;
+      const leftPts: Array<[number, number]> = [];
+      const rightPts: Array<[number, number]> = [];
+      let endX = bhX;
+      let endY = bhY;
+      const startX = bhX + Math.cos(headAng) * headR * unit;
+      const startY = bhY + Math.sin(headAng) * headR * unit;
+
+      for (let s = 0; s <= steps; s += 1) {
+        const f = s / steps;
+        const a = headAng - f * arcSpan * dir;
+        const r = (headR + f * drSpan) * unit;
+        const cx = bhX + Math.cos(a) * r;
+        const cy = bhY + Math.sin(a) * r;
+        // Outward normal perpendicular to spiral radius vector
+        const nx = Math.cos(a);
+        const ny = Math.sin(a);
+        const halfW = width * 0.5 * (1 - f * 0.92);
+        leftPts.push([cx + nx * halfW, cy + ny * halfW]);
+        rightPts.push([cx - nx * halfW, cy - ny * halfW]);
+        if (s === steps) {
+          endX = cx;
+          endY = cy;
+        }
+      }
+
+      const grad = fxCtx.createLinearGradient(startX, startY, endX, endY);
+      const a0 = Math.min(1, alpha * (isHero ? 0.62 : 0.88));
+      if (warm) {
+        grad.addColorStop(0, `rgba(255,246,224,${a0.toFixed(3)})`);
+        grad.addColorStop(0.32, `rgba(255,174,88,${(a0 * 0.58).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(255,112,32,0)');
+      } else {
+        grad.addColorStop(0, `rgba(232,248,255,${a0.toFixed(3)})`);
+        grad.addColorStop(0.32, `rgba(110,198,255,${(a0 * 0.52).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(72,140,255,0)');
+      }
+
+      fxCtx.beginPath();
+      const first = leftPts[0];
+      if (!first) return;
+      fxCtx.moveTo(first[0], first[1]);
+      for (let i = 1; i < leftPts.length; i += 1) {
+        const pt = leftPts[i];
+        if (pt) fxCtx.lineTo(pt[0], pt[1]);
+      }
+      for (let i = rightPts.length - 1; i >= 0; i -= 1) {
+        const pt = rightPts[i];
+        if (pt) fxCtx.lineTo(pt[0], pt[1]);
+      }
+      fxCtx.closePath();
+      fxCtx.fillStyle = grad;
+      fxCtx.fill();
+    };
 
     const start = performance.now();
     let prevTs = start;
@@ -592,15 +688,17 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       const uArr: Array<[number, number, number, number]> = [];
       fxCtx.clearRect(0, 0, cssW, cssH);
 
-      for (const pl of planets) {
+      for (let i = 0; i < planets.length; i += 1) {
+        const pl = planets[i];
+        if (!pl) continue;
         pl.progress += pl.speed * dt * speedMult;
         if (pl.progress >= 1) {
           pl.progress = 0;
           pl.angle = rng() * Math.PI * 2;
-          pl.startR = 0.64 + rng() * 0.14;
+          pl.startR = i === 3 ? 0.68 + rng() * 0.14 : 0.64 + rng() * 0.14;
         }
         const p = pl.progress;
-        pl.angle += (0.045 + p * p * 0.48) * dt * speedMult;
+        pl.angle += (i === 3 ? 0.18 + p * p * 0.7 : 0.045 + p * p * 0.48) * dt * speedMult;
         const rNorm = pl.startR * (1 - p * p * 0.84);
         const uvx = bhUvX + Math.cos(pl.angle) * rNorm;
         const uvy = bhUvY + Math.sin(pl.angle) * rNorm;
@@ -608,10 +706,15 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         const alpha = p < 0.08 ? p / 0.08 : p > 0.84 ? (1 - p) / 0.16 : 1;
         uArr.push([uvx, uvy, rad, alpha]);
 
-        // Subtle translucent tidal tearing stream connecting planet to event horizon
-        if (p > 0.15) {
-          const px = cssW * 0.5 + uvx * unit;
-          const py = cssH * 0.5 - uvy * unit; // GLSL Y-up -> Canvas Y-down
+        const px = cssW * 0.5 + uvx * unit;
+        const py = cssH * 0.5 - uvy * unit;
+
+        if (i === 3) {
+          // Hero 3D tumbling comet/moon gets a gorgeous wide curved cyan ionization tail trailing behind its orbit!
+          const canvasAng = Math.atan2(py - bhY, px - bhX);
+          drawCurvedTail(bhX, bhY, unit, canvasAng, rNorm, 0.56, 0.11, rad * unit * 1.45, alpha, false, true, -1);
+        } else if (p > 0.15) {
+          // Subtle translucent tidal tearing stream connecting planet to event horizon
           const distToBh = Math.hypot(bhX - px, bhY - py);
           const pr = rad * unit;
           if (distToBh > rsPx * 0.95) {
@@ -636,45 +739,38 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         }
       }
 
-      // Spiraling meteorites & comets falling into the accretion disk
-      for (const m of meteors) {
-        m.rNorm -= m.speed * dt * 0.36 * speedMult;
+      // Curved glowing volumetric comets with luminous coma halos & ember sparks
+      for (const m of comets) {
+        m.rNorm -= m.speed * dt * 0.34 * speedMult;
         m.angle += (0.28 + (1 - m.rNorm) * 0.95) * dt * speedMult;
         if (m.rNorm <= 0.21) {
           m.rNorm = 0.72 + rng() * 0.32;
           m.angle = rng() * Math.PI * 2;
         }
+        const mAlpha =
+          m.rNorm > 0.88 ? (1.04 - m.rNorm) / 0.16 : m.rNorm < 0.26 ? (m.rNorm - 0.21) / 0.05 : 0.88;
+        if (mAlpha <= 0.02) continue;
+
+        drawCurvedTail(bhX, bhY, unit, m.angle, m.rNorm, m.tailArc, 0.068, m.size * 1.45, mAlpha, m.warm, false);
+
         const rPx = m.rNorm * unit;
         const mx = bhX + Math.cos(m.angle) * rPx;
         const my = bhY + Math.sin(m.angle) * rPx;
-        const prevAngle = m.angle - m.tailLen * (0.35 + (1 - m.rNorm) * 0.45);
-        const prevR = (m.rNorm + 0.045) * unit;
-        const tx = bhX + Math.cos(prevAngle) * prevR;
-        const ty = bhY + Math.sin(prevAngle) * prevR;
-        const mAlpha = m.rNorm > 0.88 ? (1.04 - m.rNorm) / 0.16 : m.rNorm < 0.26 ? (m.rNorm - 0.21) / 0.05 : 0.85;
-        if (mAlpha <= 0.02) continue;
 
-        const tg = fxCtx.createLinearGradient(mx, my, tx, ty);
-        if (m.warm) {
-          tg.addColorStop(0, `rgba(255,244,218,${mAlpha.toFixed(3)})`);
-          tg.addColorStop(0.45, `rgba(255,168,88,${(mAlpha * 0.52).toFixed(3)})`);
-          tg.addColorStop(1, 'rgba(255,120,40,0)');
-        } else {
-          tg.addColorStop(0, `rgba(235,248,255,${mAlpha.toFixed(3)})`);
-          tg.addColorStop(0.45, `rgba(118,196,255,${(mAlpha * 0.52).toFixed(3)})`);
-          tg.addColorStop(1, 'rgba(90,140,255,0)');
-        }
-        fxCtx.strokeStyle = tg;
-        fxCtx.lineWidth = m.size;
-        fxCtx.lineCap = 'round';
+        // Soft glowing coma halo around comet nucleus
+        const comaR = m.size * 3.8;
+        const cg = fxCtx.createRadialGradient(mx, my, 0, mx, my, comaR);
+        cg.addColorStop(0, `rgba(255,252,244,${Math.min(1, mAlpha * 0.95).toFixed(3)})`);
+        cg.addColorStop(
+          0.35,
+          m.warm
+            ? `rgba(255,172,92,${(mAlpha * 0.45).toFixed(3)})`
+            : `rgba(128,210,255,${(mAlpha * 0.45).toFixed(3)})`,
+        );
+        cg.addColorStop(1, 'rgba(0,0,0,0)');
+        fxCtx.fillStyle = cg;
         fxCtx.beginPath();
-        fxCtx.moveTo(mx, my);
-        fxCtx.lineTo(tx, ty);
-        fxCtx.stroke();
-
-        fxCtx.fillStyle = `rgba(255,252,244,${Math.min(1, mAlpha * 1.1).toFixed(3)})`;
-        fxCtx.beginPath();
-        fxCtx.arc(mx, my, m.size * 0.72, 0, Math.PI * 2);
+        fxCtx.arc(mx, my, comaR, 0, Math.PI * 2);
         fxCtx.fill();
       }
 
@@ -688,6 +784,10 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       gl.bindTexture(gl.TEXTURE_2D, texJupiter);
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, texMars);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, texSun);
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, texMoon);
 
       gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
       gl.uniform1f(uTime, t);
@@ -697,9 +797,11 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       const p0 = uArr[0] ?? [0, 0, 0, 0];
       const p1 = uArr[1] ?? [0, 0, 0, 0];
       const p2 = uArr[2] ?? [0, 0, 0, 0];
+      const p3 = uArr[3] ?? [0, 0, 0, 0];
       gl.uniform4f(uP0, p0[0], p0[1], p0[2], p0[3]);
       gl.uniform4f(uP1, p1[0], p1[1], p1[2], p1[3]);
       gl.uniform4f(uP2, p2[0], p2[1], p2[2], p2[3]);
+      gl.uniform4f(uP3, p3[0], p3[1], p3[2], p3[3]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       dirty = false;
     };
@@ -710,7 +812,7 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
     let stopRaf: (() => void) | null = null;
     if (!gates.light && !gates.reduced) {
       let lastDraw = 0;
-      const minGapMs = 33; // Crisp 30fps cap for silky playback even at 1920px WebGL resolution
+      const minGapMs = 33;
       stopRaf = startVisibleRaf((ts) => {
         if (!isPageVisible()) return;
         if (!dirty && ts - lastDraw < minGapMs) return;
@@ -726,6 +828,8 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       gl.deleteTexture(texClouds);
       gl.deleteTexture(texJupiter);
       gl.deleteTexture(texMars);
+      gl.deleteTexture(texSun);
+      gl.deleteTexture(texMoon);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
