@@ -20,8 +20,6 @@ import { LyricsControls } from './LyricsControls';
 import { MediaView } from './MediaView';
 import { TrackWidgets } from './TrackWidgets';
 import doomBodyUrl from './assets/doom-body.png';
-import doomGripLeftUrl from './assets/doom-grip-left.png';
-import doomGripRightUrl from './assets/doom-grip-right.png';
 import './TrackColumn.css';
 
 function sameTrack(a: PlayerTrackView | undefined, b: PlayerTrackView | undefined): boolean {
@@ -180,22 +178,6 @@ const TrackArtwork = memo(function TrackArtwork({
             </>
           )}
         </div>
-        <img
-          src={doomGripLeftUrl}
-          alt=""
-          draggable={false}
-          decoding="async"
-          aria-hidden="true"
-          className="ly-doom-grip is-left"
-        />
-        <img
-          src={doomGripRightUrl}
-          alt=""
-          draggable={false}
-          decoding="async"
-          aria-hidden="true"
-          className="ly-doom-grip is-right"
-        />
         </div>
         <VideoLoadMark host="player-cover" className="ly-art__vload" />
         {behind && (

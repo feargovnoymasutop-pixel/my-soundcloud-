@@ -56,28 +56,9 @@
 .ly-art-held-frame {
   position: relative;
   z-index: 2;
-  width: 48%;
-  height: 55%;
+  width: 50%;
+  height: 57%;
   margin-bottom: 1%;
-}
-
-.ly-doom-grip {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-48%);
-  width: 26px;
-  height: auto;
-  z-index: 6;
-  pointer-events: none;
-  user-select: none;
-}
-
-.ly-doom-grip.is-left {
-  left: -4px;
-}
-
-.ly-doom-grip.is-right {
-  right: -4px;
 }
 
 .ly-art-box {
