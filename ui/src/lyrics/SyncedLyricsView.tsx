@@ -160,8 +160,14 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
       writeProgress(idx, next);
     };
 
+    type CachedGlyph = {
+      canvas: HTMLCanvasElement;
+      w: number;
+      h: number;
+    };
     type SuckParticle = {
-      text: string;
+      sprite: CachedGlyph;
+      warmSprite: CachedGlyph;
       cx: number;
       cy: number;
       dx: number;
@@ -171,8 +177,6 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
       angRad: number;
       delayMs: number;
       durMs: number;
-      font: string;
-      isKey: boolean;
     };
     type SuckGroup = {
       startTs: number;
@@ -182,12 +186,48 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
       anchorX: number;
       anchorY: number;
       coneH: number;
-      accent: string;
       particles: SuckParticle[];
+    };
+
+    // Pre-rendered glyph bitmap cache eliminates DirectWrite per-frame vector re-rasterization lag!
+    const glyphCache = new Map<string, CachedGlyph>();
+    const measureCtx = document.createElement('canvas').getContext('2d');
+    const getGlyphSprite = (text: string, font: string, color: string): CachedGlyph => {
+      const key = `${font}|${color}|${text}`;
+      const hit = glyphCache.get(key);
+      if (hit) return hit;
+      if (glyphCache.size > 220) glyphCache.clear();
+      const c = document.createElement('canvas');
+      const pad = 6;
+      let textW = 28;
+      let textH = 38;
+      if (measureCtx) {
+        measureCtx.font = font;
+        const m = measureCtx.measureText(text);
+        textW = Math.max(8, Math.ceil(m.width));
+        const pxMatch = /([\d.]+)px/.exec(font);
+        textH = Math.max(16, Math.ceil((pxMatch ? Number(pxMatch[1]) : 30) * 1.25));
+      }
+      c.width = textW + pad * 2;
+      c.height = textH + pad * 2;
+      const gctx = c.getContext('2d');
+      if (gctx) {
+        gctx.font = font;
+        gctx.textAlign = 'center';
+        gctx.textBaseline = 'middle';
+        gctx.fillStyle = color;
+        gctx.fillText(text, c.width * 0.5, c.height * 0.5);
+      }
+      const entry: CachedGlyph = { canvas: c, w: c.width, h: c.height };
+      glyphCache.set(key, entry);
+      return entry;
     };
 
     const suckGroups: SuckGroup[] = [];
     let stopSuckRaf: (() => void) | null = null;
+    let cachedFont = '';
+    let cachedAccent = '#ff6b60';
+    let lastMeasureW = 0;
 
     const drawSuckFrame = (now: number) => {
       const canvas = suckCanvasRef.current;
@@ -197,7 +237,7 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1440 / Math.max(1, vw));
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / Math.max(1, vw));
       const tw = Math.max(1, Math.round(vw * dpr));
       const th = Math.max(1, Math.round(vh * dpr));
       if (canvas.width !== tw || canvas.height !== th) {
@@ -218,20 +258,20 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
         }
 
         // Soft pinched teardrop tidal cone connecting the detached line to the BH center
-        const ct = Math.min(1, elapsed / 1150);
+        const ct = Math.min(1, elapsed / 1120);
         if (ct < 1) {
-          const coneAlpha = ct < 0.2 ? ct / 0.2 : Math.pow(1 - (ct - 0.2) / 0.8, 1.4);
+          const coneAlpha = ct < 0.2 ? ct / 0.2 : Math.pow(1 - (ct - 0.2) / 0.8, 1.35);
           const cdx = grp.bhX - grp.anchorX;
           const cdy = grp.bhY - grp.anchorY;
           const clen = Math.hypot(cdx, cdy);
           if (clen > 40) {
-            const nx = (-cdy / clen) * (grp.coneH * (0.5 - 0.34 * ct));
-            const ny = (cdx / clen) * (grp.coneH * (0.5 - 0.34 * ct));
+            const nx = (-cdy / clen) * (grp.coneH * (0.52 - 0.34 * ct));
+            const ny = (cdx / clen) * (grp.coneH * (0.52 - 0.34 * ct));
             const grad = ctx.createLinearGradient(grp.anchorX, grp.anchorY, grp.bhX, grp.bhY);
             grad.addColorStop(0, 'rgba(255,255,255,0)');
-            grad.addColorStop(0.28, `rgba(195,224,255,${(0.22 * coneAlpha).toFixed(3)})`);
-            grad.addColorStop(0.75, `rgba(255,214,166,${(0.32 * coneAlpha).toFixed(3)})`);
-            grad.addColorStop(0.96, `rgba(255,248,232,${(0.46 * coneAlpha).toFixed(3)})`);
+            grad.addColorStop(0.28, `rgba(165,214,255,${(0.24 * coneAlpha).toFixed(3)})`);
+            grad.addColorStop(0.75, `rgba(255,214,166,${(0.34 * coneAlpha).toFixed(3)})`);
+            grad.addColorStop(0.96, `rgba(255,248,232,${(0.48 * coneAlpha).toFixed(3)})`);
             grad.addColorStop(1, 'rgba(255,255,255,0)');
             ctx.beginPath();
             ctx.moveTo(grp.anchorX + nx, grp.anchorY + ny);
@@ -243,16 +283,14 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
           }
         }
 
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
+        // Pure hardware-accelerated bitmap blits (no fillText, no save/restore!)
         for (let i = 0; i < grp.particles.length; i += 1) {
           const p = grp.particles[i];
           if (!p) continue;
           const raw = (elapsed - p.delayMs) / p.durMs;
           if (raw <= 0 || raw >= 1) continue;
 
-          // Gravity acceleration curve (smooth start, fast snap into singularity)
-          const k = raw * raw * (1.25 - 0.25 * raw);
+          const k = raw * raw * (1.28 - 0.28 * raw);
           const arc = Math.sin(raw * Math.PI) * (1 - raw * 0.5);
           const x = p.cx + p.dx * k + p.sx * arc;
           const y = p.cy + p.dy * k + p.sy * arc;
@@ -262,34 +300,33 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
           let alpha: number;
           if (raw < 0.72) {
             const u = raw / 0.72;
-            sx = 1 + u * 1.45;
-            sy = 1 - u * 0.72;
-            alpha = 0.96 - u * 0.24;
+            sx = 1 + u * 1.6;
+            sy = 1 - u * 0.74;
+            alpha = 0.96 - u * 0.22;
           } else {
             const u = (raw - 0.72) / 0.28;
-            sx = 2.45 * (1 - u * 0.95);
-            sy = 0.28 * (1 - u * 0.9);
-            alpha = 0.72 * (1 - u);
+            sx = 2.6 * (1 - u * 0.95);
+            sy = 0.26 * (1 - u * 0.9);
+            alpha = 0.74 * (1 - u);
           }
 
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(p.angRad * Math.min(1, raw * 1.55));
-          ctx.scale(sx, sy);
+          const angle = p.angRad * Math.min(1, raw * 1.55);
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          ctx.setTransform(
+            cos * sx * dpr,
+            sin * sx * dpr,
+            -sin * sy * dpr,
+            cos * sy * dpr,
+            x * dpr,
+            y * dpr,
+          );
           ctx.globalAlpha = alpha;
-          ctx.font = p.font;
-          if (p.isKey) {
-            ctx.fillStyle = grp.accent;
-          } else if (raw < 0.35) {
-            ctx.fillStyle = '#fffcf6';
-          } else if (raw < 0.7) {
-            ctx.fillStyle = '#ffe0b8';
-          } else {
-            ctx.fillStyle = '#ffab66';
-          }
-          ctx.fillText(p.text, 0, 0);
-          ctx.restore();
+          const sp = raw > 0.44 ? p.warmSprite : p.sprite;
+          ctx.drawImage(sp.canvas, -sp.w * 0.5, -sp.h * 0.5, sp.w, sp.h);
         }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalAlpha = 1;
       }
 
       if (suckGroups.length === 0 && stopSuckRaf) {
@@ -337,16 +374,21 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
             const lineRect = prevEl.getBoundingClientRect();
             const rawChars = Array.from(prevEl.querySelectorAll<HTMLElement>('.lyric-char'));
             const sources =
-              rawChars.length > 0 && rawChars.length <= 56
+              rawChars.length > 0 && rawChars.length <= 48
                 ? rawChars
                 : Array.from(prevEl.querySelectorAll<HTMLElement>('.lyric-word'));
 
-            const cs = window.getComputedStyle(prevEl);
-            const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-            const panelEl = container.closest<HTMLElement>('.ly-panel');
-            const accent =
-              (panelEl && window.getComputedStyle(panelEl).getPropertyValue('--ly-accent-color').trim()) ||
-              '#ff6b60';
+            if (!cachedFont || Math.abs(vw - lastMeasureW) > 12) {
+              const cs = window.getComputedStyle(prevEl);
+              cachedFont = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+              const panelEl = container.closest<HTMLElement>('.ly-panel');
+              cachedAccent =
+                (panelEl && window.getComputedStyle(panelEl).getPropertyValue('--ly-accent-color').trim()) ||
+                '#ff6b60';
+              lastMeasureW = vw;
+            }
+            const font = cachedFont;
+            const accent = cachedAccent;
 
             type RawPiece = { text: string; cx: number; cy: number; dist: number; isKey: boolean };
             const rawPieces: RawPiece[] = [];
@@ -405,8 +447,11 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
                 else if (angRad < -Math.PI * 0.5) angRad += Math.PI;
                 const perpLen = Math.max(1, p.dist);
                 const swirlAmp = Math.min(22, 6 + normDist * 18);
+                const baseCol = p.isKey ? accent : '#fffcf6';
+                const warmCol = p.isKey ? accent : '#ffbe7d';
                 return {
-                  text: p.text,
+                  sprite: getGlyphSprite(p.text, font, baseCol),
+                  warmSprite: getGlyphSprite(p.text, font, warmCol),
                   cx: p.cx,
                   cy: p.cy,
                   dx,
@@ -416,8 +461,6 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
                   angRad,
                   delayMs,
                   durMs,
-                  font,
-                  isKey: p.isKey,
                 };
               });
 
@@ -430,7 +473,6 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
                 anchorX: lineRect.left + Math.min(lineRect.width, 460) * 0.45,
                 anchorY: lineRect.top + Math.min(lineRect.height, 96) * 0.5,
                 coneH: Math.max(54, Math.min(124, lineRect.height * 1.35)),
-                accent,
                 particles,
               });
               ensureSuckRaf();
@@ -506,6 +548,7 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
     return () => {
       if (stopRaf) stopRaf();
       if (stopSuckRaf) stopSuckRaf();
+      glyphCache.clear();
       stopVideo();
       stopActive();
       stopNow();

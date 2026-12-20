@@ -125,6 +125,23 @@ html[data-perf="light"] .ly-suck-canvas {
   display: none;
 }
 
+/* Subtle cosmic gravity sway for plain unsynced lyrics over the 4K black hole */
+@keyframes ly-plain-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    text-shadow: 0 2px 18px rgb(0 0 0 / 0.85);
+  }
+  50% {
+    transform: translate3d(10px, -6px, 0);
+    text-shadow: 0 2px 22px rgb(0 0 0 / 0.92), 0 0 18px rgb(255 186 112 / 0.16);
+  }
+}
+
+.ly-panel[data-blackhole="true"] .ly-plain .ly-plain__text {
+  animation: ly-plain-drift 9s ease-in-out infinite;
+}
+
 .ly-sync--compact .lyric-line[data-state="past-near"],
 .ly-sync--compact .lyric-line[data-state="past"],
 .ly-sync--compact .lyric-line[data-state="next-near"],

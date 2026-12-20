@@ -5,11 +5,25 @@
   pointer-events: none;
   overflow: hidden;
   contain: strict;
-  background: radial-gradient(circle at 59% 51%, #1a120c 0%, #060609 42%, #020204 100%);
+  background: #020307;
 }
 
-.ly-bh__canvas {
+.ly-bh__layer {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.ly-bh__bg {
+  z-index: 1;
+}
+
+.ly-bh__gl {
+  z-index: 2;
+}
+
+.ly-bh__fx {
+  z-index: 3;
 }
