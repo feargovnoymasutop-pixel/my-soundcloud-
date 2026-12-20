@@ -5,7 +5,6 @@ import earthCloudsUrl from './assets/planets/earth_clouds.jpg';
 import earthUrl from './assets/planets/earth.jpg';
 import jupiterUrl from './assets/planets/jupiter.jpg';
 import marsUrl from './assets/planets/mars.jpg';
-import moonUrl from './assets/planets/moon.jpg';
 import sunUrl from './assets/planets/sun.jpg';
 import './LyricsBlackHole.css';
 
@@ -16,9 +15,9 @@ void main() {
 }
 `;
 
-// True 3D WebGL ray-sphere cosmic scene using 6 real 2048x1024 NASA/SolarSystemScope textures:
-// boiling 3D Sun + corona/flares, 3D Earth with rotating clouds & oceans, 3D Jupiter, 3D Mars,
-// and 3D cratered Moon/asteroid comet tumbling toward the Gargantua black hole.
+// True 3D WebGL ray-sphere cosmic scene using 5 real 2048x1024 NASA/SolarSystemScope textures:
+// boiling 3D Sun + corona/flares, 3D Earth with rotating clouds & oceans, 3D Jupiter, and 3D Mars
+// spiraling cleanly toward the organic Gargantua black hole (no comets).
 const FRAG = `
 precision highp float;
 uniform vec2 u_res;
@@ -31,11 +30,9 @@ uniform sampler2D u_clouds;
 uniform sampler2D u_jupiter;
 uniform sampler2D u_mars;
 uniform sampler2D u_sun;
-uniform sampler2D u_moon;
 uniform vec4 u_p0; // Earth
 uniform vec4 u_p1; // Jupiter
 uniform vec4 u_p2; // Mars
-uniform vec4 u_p3; // 3D cratered moon/comet nucleus
 
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
@@ -137,7 +134,7 @@ vec4 renderPlanet3D(
   float spin,
   float tiltRad,
   vec3 atmoColor,
-  int kind // 0 = generic planet, 1 = Earth (clouds + ocean spec), 2 = comet/moon (bright fiery coma edge)
+  int isEarth
 ) {
   if (pData.w <= 0.005 || pData.z <= 0.002) return vec4(0.0);
   vec2 q = (uv - pData.xy) / pData.z;
@@ -145,10 +142,8 @@ vec4 renderPlanet3D(
   float d = sqrt(d2);
   vec3 sunDir = normalize(vec3(0.68, 0.42, 0.60));
 
-  float haloStr = kind == 2 ? 0.72 : 0.48;
-  float haloFall = kind == 2 ? 5.2 : 9.5;
-  float halo = exp(-max(d - 1.0, 0.0) * haloFall) * step(0.92, d) * haloStr;
-  float sunHaloSide = kind == 2 ? 0.85 : (0.45 + 0.55 * max(0.0, dot(normalize(q + 0.0001), sunDir.xy)));
+  float halo = exp(-max(d - 1.0, 0.0) * 9.5) * step(0.92, d) * 0.48;
+  float sunHaloSide = 0.45 + 0.55 * max(0.0, dot(normalize(q + 0.0001), sunDir.xy));
   vec3 col = atmoColor * halo * sunHaloSide;
   float alpha = halo * sunHaloSide * pData.w;
 
@@ -166,7 +161,7 @@ vec4 renderPlanet3D(
     float diff = max(0.0, dot(N, sunDir));
     float light = 0.06 + 1.08 * smoothstep(-0.08, 0.95, diff);
 
-    if (kind == 1) {
+    if (isEarth == 1) {
       float cu = fract(u + spin * 0.28);
       float cloud = texture2D(u_clouds, vec2(cu, v)).r;
       float isOcean = smoothstep(0.02, 0.14, surf.b - surf.r) * (1.0 - cloud);
@@ -175,10 +170,6 @@ vec4 renderPlanet3D(
       vec3 earthCol = mix(surf, vec3(0.95, 0.97, 1.0), cloud * 0.72);
       float fres = pow(1.0 - nz, 2.8) * (0.38 + 0.62 * max(0.0, diff + 0.18));
       col = earthCol * light + vec3(1.0, 0.96, 0.88) * spec + atmoColor * fres * 1.15;
-    } else if (kind == 2) {
-      // Cratered icy-rocky comet/moon with bright heated rim facing the black hole & sun
-      float fres = pow(1.0 - nz, 2.2);
-      col = surf * (0.14 + 1.2 * smoothstep(-0.15, 0.95, diff)) + atmoColor * fres * 1.05;
     } else {
       float fres = pow(1.0 - nz, 3.2) * (0.28 + 0.72 * max(0.0, diff + 0.1));
       col = surf * light + atmoColor * fres * 0.68;
@@ -212,7 +203,7 @@ void main() {
   col = mix(col, sun.rgb, sun.a);
   alpha = max(alpha, sun.a);
 
-  // Real 3D planets & cratered comet nucleus behind foreground accretion disk & event horizon shadow
+  // Real 3D planets behind foreground accretion disk & event horizon shadow
   vec4 pl2 = renderPlanet3D(uv, u_p2, u_mars, u_time * 0.048, 0.42, vec3(0.95, 0.52, 0.32), 0);
   col = mix(col, pl2.rgb, pl2.a);
   alpha = max(alpha, pl2.a);
@@ -224,11 +215,6 @@ void main() {
   vec4 pl0 = renderPlanet3D(uv, u_p0, u_earth, u_time * 0.055, 0.39, vec3(0.32, 0.68, 1.0), 1);
   col = mix(col, pl0.rgb, pl0.a);
   alpha = max(alpha, pl0.a);
-
-  // 3D tumbling cratered Moon / comet nucleus with glowing cyan coma
-  vec4 pl3 = renderPlanet3D(uv, u_p3, u_moon, u_time * 0.16, -0.55, vec3(0.58, 0.88, 1.0), 2);
-  col = mix(col, pl3.rgb, pl3.a);
-  alpha = max(alpha, pl3.a);
 
   // Organic seamless swirling Gargantua accretion disk & lensing arches (zero atan seam!)
   float tilt = 0.28;
@@ -457,15 +443,6 @@ function paintStaticBackdrop(canvas: HTMLCanvasElement, w: number, h: number): v
   ctx.fillRect(0, 0, w, h);
 }
 
-type Comet = {
-  angle: number;
-  rNorm: number;
-  speed: number;
-  size: number;
-  warm: boolean;
-  tailArc: number;
-};
-
 type OrbitPlanet = {
   angle: number;
   startR: number;
@@ -543,7 +520,6 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
     const uP0 = gl.getUniformLocation(prog, 'u_p0');
     const uP1 = gl.getUniformLocation(prog, 'u_p1');
     const uP2 = gl.getUniformLocation(prog, 'u_p2');
-    const uP3 = gl.getUniformLocation(prog, 'u_p3');
 
     let dirty = true;
     const markDirty = () => {
@@ -554,151 +530,20 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
     const texJupiter = createPlanetTexture(gl, jupiterUrl, [168, 134, 102], markDirty);
     const texMars = createPlanetTexture(gl, marsUrl, [148, 76, 54], markDirty);
     const texSun = createPlanetTexture(gl, sunUrl, [255, 168, 56], markDirty);
-    const texMoon = createPlanetTexture(gl, moonUrl, [160, 175, 195], markDirty);
 
     gl.uniform1i(gl.getUniformLocation(prog, 'u_earth'), 0);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_clouds'), 1);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_jupiter'), 2);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_mars'), 3);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_sun'), 4);
-    gl.uniform1i(gl.getUniformLocation(prog, 'u_moon'), 5);
 
     const rng = mulberry32(20261220);
 
-    // Pre-render multi-ray volumetric comet sprites matching cinematic space photography
-    const createCometSprite = (kind: 'blue' | 'fire'): HTMLCanvasElement => {
-      const cw = 360;
-      const ch = 140;
-      const c = document.createElement('canvas');
-      c.width = cw;
-      c.height = ch;
-      const ctx = c.getContext('2d');
-      if (!ctx) return c;
-      const hx = 40;
-      const hy = ch * 0.5;
-      const localRng = mulberry32(kind === 'blue' ? 7711 : 3349);
-
-      ctx.globalCompositeOperation = 'lighter';
-
-      // Outer diffuse tail cloud (fades strictly to 0 inside canvas bounds -> zero oval edge!)
-      const env = ctx.createRadialGradient(hx + 20, hy, 4, hx + 86, hy, 108);
-      if (kind === 'blue') {
-        env.addColorStop(0, 'rgba(130, 225, 255, 0.5)');
-        env.addColorStop(0.4, 'rgba(38, 128, 255, 0.18)');
-        env.addColorStop(1, 'rgba(0, 40, 140, 0)');
-      } else {
-        env.addColorStop(0, 'rgba(255, 196, 110, 0.48)');
-        env.addColorStop(0.4, 'rgba(255, 108, 48, 0.16)');
-        env.addColorStop(0.75, 'rgba(92, 98, 215, 0.08)');
-        env.addColorStop(1, 'rgba(20, 20, 80, 0)');
-      }
-      ctx.save();
-      ctx.translate(hx + 68, hy);
-      ctx.scale(1.55, 0.46);
-      ctx.translate(-(hx + 68), -hy);
-      ctx.fillStyle = env;
-      ctx.fillRect(0, 0, cw, ch);
-      ctx.restore();
-
-      // Multi-ray fanning plasma streaks behind the coma
-      const rays = kind === 'blue'
-        ? [
-            { ang: 0.0, len: 310, w: 18, a: 0.65, col: '185,244,255' },
-            { ang: -0.055, len: 295, w: 13, a: 0.45, col: '78,188,255' },
-            { ang: 0.06, len: 280, w: 14, a: 0.42, col: '56,162,255' },
-            { ang: -0.115, len: 235, w: 18, a: 0.25, col: '32,122,255' },
-            { ang: 0.12, len: 220, w: 17, a: 0.22, col: '36,118,255' },
-            { ang: -0.025, len: 265, w: 7, a: 0.58, col: '235,252,255' },
-            { ang: 0.03, len: 245, w: 6, a: 0.48, col: '215,248,255' },
-          ]
-        : [
-            { ang: 0.0, len: 300, w: 16, a: 0.68, col: '255,228,168' },
-            { ang: -0.048, len: 285, w: 14, a: 0.42, col: '255,142,68' },
-            { ang: 0.052, len: 270, w: 15, a: 0.4, col: '255,116,58' },
-            { ang: -0.1, len: 225, w: 20, a: 0.22, col: '132,118,255' },
-            { ang: 0.105, len: 215, w: 19, a: 0.2, col: '108,128,255' },
-            { ang: -0.02, len: 260, w: 7, a: 0.62, col: '255,246,222' },
-            { ang: 0.026, len: 240, w: 6, a: 0.5, col: '255,212,148' },
-          ];
-
-      for (const ray of rays) {
-        const ex = hx + Math.cos(ray.ang) * ray.len;
-        const ey = hy + Math.sin(ray.ang) * ray.len;
-        const nx = -Math.sin(ray.ang);
-        const ny = Math.cos(ray.ang);
-        const g = ctx.createLinearGradient(hx, hy, ex, ey);
-        g.addColorStop(0, `rgba(${ray.col},${ray.a})`);
-        g.addColorStop(0.28, `rgba(${ray.col},${(ray.a * 0.62).toFixed(3)})`);
-        g.addColorStop(0.75, `rgba(${ray.col},${(ray.a * 0.16).toFixed(3)})`);
-        g.addColorStop(1, `rgba(${ray.col},0)`);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(hx + nx * ray.w * 0.35, hy + ny * ray.w * 0.35);
-        ctx.lineTo(ex + nx * ray.w * 1.15, ey + ny * ray.w * 1.15);
-        ctx.lineTo(ex - nx * ray.w * 1.15, ey - ny * ray.w * 1.15);
-        ctx.lineTo(hx - nx * ray.w * 0.35, hy - ny * ray.w * 0.35);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // Flaking glowing embers & ionized dust specks trailing in the wake
-      const sparkCount = kind === 'fire' ? 22 : 16;
-      for (let i = 0; i < sparkCount; i += 1) {
-        const d = 18 + localRng() * 255;
-        const spread = (localRng() - 0.5) * (10 + d * 0.17);
-        const sx = hx + d;
-        const sy = hy + spread;
-        const sr = 0.8 + localRng() * (kind === 'fire' ? 2.2 : 1.5);
-        const sa = (1 - d / 290) * (0.45 + localRng() * 0.5);
-        ctx.fillStyle =
-          kind === 'fire'
-            ? i % 3 === 0
-              ? `rgba(255,244,210,${sa.toFixed(3)})`
-              : `rgba(255,152,72,${sa.toFixed(3)})`
-            : `rgba(195,240,255,${sa.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Blazing layered coma halo & incandescent nucleus
-      const coma = ctx.createRadialGradient(hx, hy, 1, hx, hy, 38);
-      if (kind === 'blue') {
-        coma.addColorStop(0, 'rgba(255,255,255,1)');
-        coma.addColorStop(0.18, 'rgba(210,248,255,0.92)');
-        coma.addColorStop(0.45, 'rgba(65,178,255,0.45)');
-        coma.addColorStop(1, 'rgba(0,95,255,0)');
-      } else {
-        coma.addColorStop(0, 'rgba(255,255,250,1)');
-        coma.addColorStop(0.2, 'rgba(255,232,172,0.92)');
-        coma.addColorStop(0.48, 'rgba(255,124,42,0.52)');
-        coma.addColorStop(1, 'rgba(255,60,10,0)');
-      }
-      ctx.fillStyle = coma;
-      ctx.beginPath();
-      ctx.arc(hx, hy, 38, 0, Math.PI * 2);
-      ctx.fill();
-
-      return c;
-    };
-
-    const cometBlue = createCometSprite('blue');
-    const cometFire = createCometSprite('fire');
-
-    const planets: [OrbitPlanet, OrbitPlanet, OrbitPlanet, OrbitPlanet] = [
+    const planets: [OrbitPlanet, OrbitPlanet, OrbitPlanet] = [
       { angle: 2.38, startR: 0.56, radius: 0.095, speed: 0.014, progress: 0.2, tint: '112,196,255' }, // Earth
       { angle: -0.78, startR: 0.68, radius: 0.088, speed: 0.012, progress: 0.08, tint: '255,212,164' }, // Jupiter
       { angle: -2.42, startR: 0.72, radius: 0.056, speed: 0.019, progress: 0.44, tint: '255,148,96' }, // Mars
-      { angle: 0.72, startR: 0.58, radius: 0.025, speed: 0.03, progress: 0.24, tint: '132,218,255' }, // 3D Comet/Moon
     ];
-    const comets: Comet[] = Array.from({ length: 7 }, (_, i) => ({
-      angle: rng() * Math.PI * 2,
-      rNorm: 0.28 + rng() * 0.72,
-      speed: 0.12 + rng() * 0.2,
-      size: 0.34 + rng() * 0.34,
-      warm: i % 2 === 0,
-      tailArc: 0.3,
-    }));
 
     let cssW = 1280;
     let cssH = 800;
@@ -768,10 +613,10 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         if (pl.progress >= 1) {
           pl.progress = 0;
           pl.angle = rng() * Math.PI * 2;
-          pl.startR = i === 3 ? 0.58 + rng() * 0.14 : 0.64 + rng() * 0.14;
+          pl.startR = 0.64 + rng() * 0.14;
         }
         const p = pl.progress;
-        pl.angle += (i === 3 ? 0.16 + p * p * 0.62 : 0.045 + p * p * 0.48) * dt * speedMult;
+        pl.angle += (0.045 + p * p * 0.48) * dt * speedMult;
         const rNorm = pl.startR * (1 - p * p * 0.84);
         const uvx = bhUvX + Math.cos(pl.angle) * rNorm;
         const uvy = bhUvY + Math.sin(pl.angle) * rNorm;
@@ -782,20 +627,7 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         const px = cssW * 0.5 + uvx * unit;
         const py = cssH * 0.5 - uvy * unit;
 
-        if (i === 3) {
-          // Hero 3D cratered Moon/comet with additive volumetric multi-ray blue ion tail!
-          const canvasAng = Math.atan2(py - bhY, px - bhX);
-          // Tail points backward opposite to its counter-clockwise inward spiral velocity
-          const tailDir = canvasAng + Math.PI * 0.54;
-          const sw = 270 * (rad / 0.025);
-          const sh = sw * (140 / 360);
-          fxCtx.save();
-          fxCtx.globalAlpha = alpha * 0.92;
-          fxCtx.translate(px, py);
-          fxCtx.rotate(tailDir);
-          fxCtx.drawImage(cometBlue, -40 * (sw / 360), -sh * 0.5, sw, sh);
-          fxCtx.restore();
-        } else if (p > 0.15) {
+        if (p > 0.15) {
           const distToBh = Math.hypot(bhX - px, bhY - py);
           const pr = rad * unit;
           if (distToBh > rsPx * 0.95) {
@@ -819,35 +651,6 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
           }
         }
       }
-
-      // Photorealistic additive multi-ray comets & fiery meteors spiraling into the black hole
-      for (const m of comets) {
-        m.rNorm -= m.speed * dt * 0.3 * speedMult;
-        m.angle += (0.28 + (1 - m.rNorm) * 0.92) * dt * speedMult;
-        if (m.rNorm <= 0.22) {
-          m.rNorm = 0.72 + rng() * 0.32;
-          m.angle = rng() * Math.PI * 2;
-        }
-        const mAlpha =
-          m.rNorm > 0.88 ? (1.04 - m.rNorm) / 0.16 : m.rNorm < 0.27 ? (m.rNorm - 0.22) / 0.05 : 0.9;
-        if (mAlpha <= 0.02) continue;
-
-        const rPx = m.rNorm * unit;
-        const mx = bhX + Math.cos(m.angle) * rPx;
-        const my = bhY + Math.sin(m.angle) * rPx;
-        // Tail trails accurately behind clockwise inward spiral tangent vector
-        const tailDir = m.angle - Math.PI * 0.56;
-        const sprite = m.warm ? cometFire : cometBlue;
-        const sw = 240 * m.size;
-        const sh = sw * (140 / 360);
-
-        fxCtx.save();
-        fxCtx.globalAlpha = mAlpha;
-        fxCtx.translate(mx, my);
-        fxCtx.rotate(tailDir);
-        fxCtx.drawImage(sprite, -40 * (sw / 360), -sh * 0.5, sw, sh);
-        fxCtx.restore();
-      }
       fxCtx.globalCompositeOperation = 'source-over';
 
       gl.clearColor(0, 0, 0, 0);
@@ -862,8 +665,6 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       gl.bindTexture(gl.TEXTURE_2D, texMars);
       gl.activeTexture(gl.TEXTURE4);
       gl.bindTexture(gl.TEXTURE_2D, texSun);
-      gl.activeTexture(gl.TEXTURE5);
-      gl.bindTexture(gl.TEXTURE_2D, texMoon);
 
       gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
       gl.uniform1f(uTime, t);
@@ -873,11 +674,9 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       const p0 = uArr[0] ?? [0, 0, 0, 0];
       const p1 = uArr[1] ?? [0, 0, 0, 0];
       const p2 = uArr[2] ?? [0, 0, 0, 0];
-      const p3 = uArr[3] ?? [0, 0, 0, 0];
       gl.uniform4f(uP0, p0[0], p0[1], p0[2], p0[3]);
       gl.uniform4f(uP1, p1[0], p1[1], p1[2], p1[3]);
       gl.uniform4f(uP2, p2[0], p2[1], p2[2], p2[3]);
-      gl.uniform4f(uP3, p3[0], p3[1], p3[2], p3[3]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       dirty = false;
     };
@@ -905,7 +704,6 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
       gl.deleteTexture(texJupiter);
       gl.deleteTexture(texMars);
       gl.deleteTexture(texSun);
-      gl.deleteTexture(texMoon);
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
       gl.deleteShader(vs);
