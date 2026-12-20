@@ -48,5 +48,6 @@ export const lyricsDe = {
   diPin: 'Geöffnet halten',
   diPopOut: 'Über allen Fenstern (F11)',
   lyShowBlackHole: '3D-Schwarzes Loch',
+  lyShowPlanets: 'Planeten',
   lyShowSnow: 'Schnee',
 };

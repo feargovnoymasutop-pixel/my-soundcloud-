@@ -48,5 +48,6 @@ export const lyricsAr = {
   diPin: 'إبقاء مفتوحاً',
   diPopOut: 'فوق كل النوافذ (F11)',
   lyShowBlackHole: 'ثقب أسود ثلاثي الأبعاد',
+  lyShowPlanets: 'كواكب',
   lyShowSnow: 'ثلج',
 } as const;

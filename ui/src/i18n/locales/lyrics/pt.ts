@@ -50,5 +50,6 @@ export const lyricsPt: Record<keyof typeof lyricsEn, string> = {
   diPin: 'Manter aberta',
   diPopOut: 'Sobre todas as janelas (F11)',
   lyShowBlackHole: 'Buraco negro 3D',
+  lyShowPlanets: 'Planetas',
   lyShowSnow: 'Neve',
 };

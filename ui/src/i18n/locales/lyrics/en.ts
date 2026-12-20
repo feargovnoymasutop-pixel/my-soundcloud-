@@ -48,5 +48,6 @@ export const lyricsEn = {
   diPin: 'Keep expanded',
   diPopOut: 'Pop out over all windows (F11)',
   lyShowBlackHole: '3D black hole',
+  lyShowPlanets: 'Planets',
   lyShowSnow: 'Snowfall',
 } as const;

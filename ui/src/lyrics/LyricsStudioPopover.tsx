@@ -148,6 +148,18 @@ export const LyricsStudioPopover = memo(function LyricsStudioPopover({
           </button>
         </div>
         <div className="ly-studio__row">
+          <span className="ly-studio__label">{t('lyShowPlanets')}</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.showPlanets}
+            className={prefs.showPlanets ? 'ly-sw is-on' : 'ly-sw'}
+            onClick={() => updateStudioPrefs({ showPlanets: !prefs.showPlanets })}
+          >
+            <span />
+          </button>
+        </div>
+        <div className="ly-studio__row">
           <span className="ly-studio__label">{t('lyShowSnow')}</span>
           <button
             type="button"

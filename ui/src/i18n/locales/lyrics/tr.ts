@@ -50,5 +50,6 @@ export const lyricsTr: Record<keyof typeof lyricsEn, string> = {
   diPin: 'Açık tut',
   diPopOut: 'Tüm pencerelerin üstünde (F11)',
   lyShowBlackHole: '3D kara delik',
+  lyShowPlanets: 'Gezegenler',
   lyShowSnow: 'Kar',
 };

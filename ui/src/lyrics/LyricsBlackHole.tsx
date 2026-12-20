@@ -454,10 +454,12 @@ type OrbitPlanet = {
 
 export const LyricsBlackHole = memo(function LyricsBlackHole({
   playing,
+  showPlanets,
   showSnow,
   accentRgb,
 }: {
   playing: boolean;
+  showPlanets: boolean;
   showSnow: boolean;
   accentRgb: string;
 }) {
@@ -466,9 +468,11 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
   const glRef = useRef<HTMLCanvasElement | null>(null);
   const fxRef = useRef<HTMLCanvasElement | null>(null);
   const playingRef = useRef(playing);
+  const planetsRef = useRef(showPlanets);
   const snowRef = useRef(showSnow);
   const accentRef = useRef<[number, number, number]>(parseRgbTriplet(accentRgb));
   playingRef.current = playing;
+  planetsRef.current = showPlanets;
   snowRef.current = showSnow;
   accentRef.current = parseRgbTriplet(accentRgb);
 
@@ -604,54 +608,56 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
 
       const uArr: Array<[number, number, number, number]> = [];
       fxCtx.clearRect(0, 0, cssW, cssH);
-      fxCtx.globalCompositeOperation = 'lighter';
 
-      for (let i = 0; i < planets.length; i += 1) {
-        const pl = planets[i];
-        if (!pl) continue;
-        pl.progress += pl.speed * dt * speedMult;
-        if (pl.progress >= 1) {
-          pl.progress = 0;
-          pl.angle = rng() * Math.PI * 2;
-          pl.startR = 0.64 + rng() * 0.14;
-        }
-        const p = pl.progress;
-        pl.angle += (0.045 + p * p * 0.48) * dt * speedMult;
-        const rNorm = pl.startR * (1 - p * p * 0.84);
-        const uvx = bhUvX + Math.cos(pl.angle) * rNorm;
-        const uvy = bhUvY + Math.sin(pl.angle) * rNorm;
-        const rad = pl.radius * (1 - Math.max(0, p - 0.55) * 0.9);
-        const alpha = p < 0.08 ? p / 0.08 : p > 0.84 ? (1 - p) / 0.16 : 1;
-        uArr.push([uvx, uvy, rad, alpha]);
+      if (planetsRef.current) {
+        fxCtx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < planets.length; i += 1) {
+          const pl = planets[i];
+          if (!pl) continue;
+          pl.progress += pl.speed * dt * speedMult;
+          if (pl.progress >= 1) {
+            pl.progress = 0;
+            pl.angle = rng() * Math.PI * 2;
+            pl.startR = 0.64 + rng() * 0.14;
+          }
+          const p = pl.progress;
+          pl.angle += (0.045 + p * p * 0.48) * dt * speedMult;
+          const rNorm = pl.startR * (1 - p * p * 0.84);
+          const uvx = bhUvX + Math.cos(pl.angle) * rNorm;
+          const uvy = bhUvY + Math.sin(pl.angle) * rNorm;
+          const rad = pl.radius * (1 - Math.max(0, p - 0.55) * 0.9);
+          const alpha = p < 0.08 ? p / 0.08 : p > 0.84 ? (1 - p) / 0.16 : 1;
+          uArr.push([uvx, uvy, rad, alpha]);
 
-        const px = cssW * 0.5 + uvx * unit;
-        const py = cssH * 0.5 - uvy * unit;
+          const px = cssW * 0.5 + uvx * unit;
+          const py = cssH * 0.5 - uvy * unit;
 
-        if (p > 0.15) {
-          const distToBh = Math.hypot(bhX - px, bhY - py);
-          const pr = rad * unit;
-          if (distToBh > rsPx * 0.95) {
-            const nx = (-(bhY - py) / distToBh) * pr * 0.68;
-            const ny = ((bhX - px) / distToBh) * pr * 0.68;
-            const tipX = bhX - ((bhX - px) / distToBh) * rsPx * 0.96;
-            const tipY = bhY - ((bhY - py) / distToBh) * rsPx * 0.96;
-            const pull = Math.min(1, (p - 0.15) / 0.65) * alpha;
-            const grad = fxCtx.createLinearGradient(px, py, tipX, tipY);
-            grad.addColorStop(0, `rgba(${pl.tint},0)`);
-            grad.addColorStop(0.35, `rgba(${pl.tint},${(0.24 * pull).toFixed(3)})`);
-            grad.addColorStop(0.95, `rgba(255,244,225,${(0.45 * pull).toFixed(3)})`);
-            grad.addColorStop(1, 'rgba(255,255,255,0)');
-            fxCtx.beginPath();
-            fxCtx.moveTo(px + nx, py + ny);
-            fxCtx.lineTo(px - nx, py - ny);
-            fxCtx.lineTo(tipX, tipY);
-            fxCtx.closePath();
-            fxCtx.fillStyle = grad;
-            fxCtx.fill();
+          if (p > 0.15) {
+            const distToBh = Math.hypot(bhX - px, bhY - py);
+            const pr = rad * unit;
+            if (distToBh > rsPx * 0.95) {
+              const nx = (-(bhY - py) / distToBh) * pr * 0.68;
+              const ny = ((bhX - px) / distToBh) * pr * 0.68;
+              const tipX = bhX - ((bhX - px) / distToBh) * rsPx * 0.96;
+              const tipY = bhY - ((bhY - py) / distToBh) * rsPx * 0.96;
+              const pull = Math.min(1, (p - 0.15) / 0.65) * alpha;
+              const grad = fxCtx.createLinearGradient(px, py, tipX, tipY);
+              grad.addColorStop(0, `rgba(${pl.tint},0)`);
+              grad.addColorStop(0.35, `rgba(${pl.tint},${(0.24 * pull).toFixed(3)})`);
+              grad.addColorStop(0.95, `rgba(255,244,225,${(0.45 * pull).toFixed(3)})`);
+              grad.addColorStop(1, 'rgba(255,255,255,0)');
+              fxCtx.beginPath();
+              fxCtx.moveTo(px + nx, py + ny);
+              fxCtx.lineTo(px - nx, py - ny);
+              fxCtx.lineTo(tipX, tipY);
+              fxCtx.closePath();
+              fxCtx.fillStyle = grad;
+              fxCtx.fill();
+            }
           }
         }
+        fxCtx.globalCompositeOperation = 'source-over';
       }
-      fxCtx.globalCompositeOperation = 'source-over';
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);

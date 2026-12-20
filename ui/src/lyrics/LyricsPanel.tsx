@@ -131,6 +131,7 @@ const LyricsPanelBody = memo(function LyricsPanelBody({ panel }: { panel: Lyrics
       {showBlackHole ? (
         <LyricsBlackHole
           playing={playing}
+          showPlanets={studio.showPlanets}
           showSnow={studio.showSnow}
           accentRgb={accent.glowRgb}
         />

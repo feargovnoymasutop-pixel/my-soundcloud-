@@ -50,5 +50,6 @@ export const lyricsKo: Record<keyof typeof lyricsEn, string> = {
   diPin: '펼친 상태 고정',
   diPopOut: '모든 창 위에 표시 (F11)',
   lyShowBlackHole: '3D 블랙홀',
+  lyShowPlanets: '행성',
   lyShowSnow: '눈 내림',
 };

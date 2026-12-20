@@ -50,5 +50,6 @@ export const lyricsRu: Record<keyof typeof lyricsEn, string> = {
   diPin: 'Закрепить открытым',
   diPopOut: 'Поверх всех окон (F11)',
   lyShowBlackHole: '3D чёрная дыра',
+  lyShowPlanets: 'Планеты',
   lyShowSnow: 'Снег',
 };

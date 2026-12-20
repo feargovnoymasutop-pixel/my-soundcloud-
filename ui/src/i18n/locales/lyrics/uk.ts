@@ -48,5 +48,6 @@ export const lyricsUk = {
   diPin: 'Закріпити відкритим',
   diPopOut: 'Поверх усіх вікон (F11)',
   lyShowBlackHole: '3D чорна діра',
+  lyShowPlanets: 'Планети',
   lyShowSnow: 'Сніг',
 };
