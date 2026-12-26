@@ -1,581 +1,653 @@
-.sc-studio {
+/* Precision Studio Console — uses SoundCloud Desktop semantic tokens (dark & light safe) */
+.daw {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 24px 108px;
-  color: rgb(var(--ink));
-  max-width: 1360px;
-  margin: 0 auto;
   width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 26px 24px 116px;
   box-sizing: border-box;
+  color: var(--ui-text);
+  font-family: var(--font-sans);
 }
 
-.sc-studio__bar {
+.daw button:focus-visible,
+.daw input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.daw-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+/* 1. Hardware Transport Bar */
+.daw__transport {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.sc-studio__brand {
-  display: flex;
-  align-items: center;
   gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--shell-line);
 }
 
-.sc-studio__title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.sc-studio__badge {
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  background: rgb(255 255 255 / 0.08);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  color: rgb(255 255 255 / 0.78);
-}
-
-.sc-studio__transport {
+.daw__tgroup {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
-.sc-st-play {
+.daw-play {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 36px;
+  height: 34px;
   padding: 0 16px;
   border-radius: 999px;
   border: 0;
-  background: #ffffff;
-  color: #0e0e12;
-  font-size: 13px;
+  background: var(--ui-play-bg);
+  color: var(--ui-play-fg);
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 140ms ease, background 140ms ease, color 140ms ease;
+  transition: background 140ms var(--ease-snap), transform 120ms var(--ease-snap);
 }
 
-.sc-st-play.is-on {
-  background: #ff5500;
-  color: #ffffff;
+.daw-play.is-on {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
 }
 
-.sc-st-play:active {
+.daw-play:active {
   transform: scale(0.97);
 }
 
-.sc-st-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(255 255 255 / 0.05);
-  color: rgb(255 255 255 / 0.9);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-
-.sc-st-btn:hover {
-  background: rgb(255 255 255 / 0.1);
-  border-color: rgb(255 255 255 / 0.2);
-}
-
-.sc-st-btn.is-primary {
-  background: rgb(255 85 0 / 0.16);
-  border-color: rgb(255 85 0 / 0.42);
-  color: #ff9c6e;
-}
-
-.sc-st-btn.is-primary:hover {
-  background: rgb(255 85 0 / 0.26);
-}
-
-.sc-st-btn.is-ghost {
-  background: transparent;
-}
-
-.sc-st-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.sc-st-bpm {
+.daw-readout {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   height: 34px;
   padding: 0 10px;
-  border-radius: 10px;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  background: rgb(18 18 22 / 0.85);
-  font-size: 11px;
-  font-weight: 700;
-  color: rgb(255 255 255 / 0.56);
+  border-radius: 8px;
+  background: rgb(var(--ink) / 0.045);
+  border: 1px solid var(--shell-line);
 }
 
-.sc-st-bpm input {
-  width: 48px;
+.daw-readout__k {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ui-subtle);
+}
+
+.daw-readout input {
+  width: 44px;
   border: 0;
   background: transparent;
-  color: #ffffff;
+  color: var(--ui-text);
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   outline: none;
 }
 
-.sc-st-seg {
+.daw-seg {
   display: inline-flex;
   padding: 2px;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.05);
-  border: 1px solid rgb(255 255 255 / 0.09);
-}
-
-.sc-st-seg button {
-  border: 0;
-  background: transparent;
-  color: rgb(255 255 255 / 0.58);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 5px 11px;
   border-radius: 8px;
-  cursor: pointer;
+  background: rgb(var(--ink) / 0.045);
+  border: 1px solid var(--shell-line);
 }
 
-.sc-st-seg button.is-on {
-  background: rgb(255 255 255 / 0.16);
-  color: #ffffff;
-}
-
-.sc-st-card {
-  background: rgb(18 18 22 / 0.82);
-  border: 1px solid rgb(255 255 255 / 0.08);
-  border-radius: 16px;
-  padding: 14px 16px;
-  min-width: 0;
-}
-
-.sc-studio__deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 0.85fr);
-  gap: 12px;
-}
-
-.sc-st-track {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sc-st-track__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sc-st-track__meta {
-  min-width: 0;
-}
-
-.sc-st-track__name {
-  font-size: 15px;
+.daw-seg button {
+  height: 28px;
+  min-width: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 700;
+  cursor: pointer;
+  transition: background 140ms var(--ease-snap), color 140ms var(--ease-snap);
+}
+
+.daw-seg button.is-on {
+  background: var(--ui-seg-active);
+  color: var(--ui-text);
+  box-shadow: var(--ui-seg-shadow);
+}
+
+.daw-track-pill {
+  max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ui-muted);
+  padding-left: 6px;
 }
 
-.sc-st-track__sub {
-  font-size: 12px;
-  color: rgb(255 255 255 / 0.52);
-  margin-top: 2px;
-}
-
-.sc-st-track__acts {
-  display: flex;
+.daw-btn {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--shell-line);
+  background: rgb(var(--ink) / 0.04);
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms var(--ease-snap), border-color 140ms var(--ease-snap);
 }
 
-.sc-st-wave {
+.daw-btn:hover {
+  background: rgb(var(--ink) / 0.09);
+  border-color: var(--shell-line-hi);
+}
+
+.daw-btn.is-accent {
+  background: rgb(var(--accent-rgb) / 0.14);
+  border-color: rgb(var(--accent-rgb) / 0.45);
+  color: var(--color-accent-hover);
+}
+
+.daw-btn.is-accent:hover {
+  background: rgb(var(--accent-rgb) / 0.24);
+}
+
+.daw-btn.is-quiet {
+  background: transparent;
+  color: var(--ui-muted);
+}
+
+.daw-btn:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+/* 2. Waveform + Live Spectrum Strip */
+.daw__meter-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--shell-line);
+}
+
+.daw-wave {
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 52px;
-  padding: 4px 0;
+  height: 46px;
 }
 
-.sc-st-wave span {
+.daw-wave span {
   flex: 1;
   min-width: 2px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.22);
-  transition: background 120ms ease;
+  border-radius: 2px;
+  background: rgb(var(--ink) / 0.18);
+  transition: background 100ms linear;
 }
 
-.sc-st-wave span.is-hot {
-  background: #ff5500;
+.daw-wave span.is-past {
+  background: rgb(var(--ink) / 0.56);
 }
 
-.sc-st-status {
-  font-size: 12px;
-  color: rgb(255 255 255 / 0.72);
+.daw-wave span.is-now {
+  background: var(--color-accent);
 }
 
-.sc-st-spec {
+.daw-spec {
+  width: 220px;
+  height: 46px;
+  display: block;
+}
+
+/* 3. Single-row Style Preset Strip */
+.daw__styles {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--shell-line);
 }
 
-.sc-st-spec__head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgb(255 255 255 / 0.52);
-}
-
-.sc-st-spec__tag {
-  color: #ff9c6e;
-  letter-spacing: 0;
-}
-
-.sc-st-spec__cv {
-  width: 100%;
-  height: 76px;
-  display: block;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 0.28);
-}
-
-.sc-st-spec__desc {
-  font-size: 11px;
-  color: rgb(255 255 255 / 0.54);
-  line-height: 1.35;
-}
-
-.sc-st-section-head {
+.daw-strip {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-
-.sc-st-muted {
-  font-size: 11px;
-  font-weight: 500;
-  color: rgb(255 255 255 / 0.45);
-}
-
-.sc-st-preset-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.sc-st-preset {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: 11px;
-  border: 1px solid rgb(255 255 255 / 0.08);
-  background: rgb(255 255 255 / 0.03);
-  color: inherit;
-  cursor: pointer;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-
-.sc-st-preset:hover {
-  background: rgb(255 255 255 / 0.07);
-  border-color: rgb(255 255 255 / 0.16);
-}
-
-.sc-st-preset.is-active {
-  background: rgb(255 85 0 / 0.12);
-  border-color: rgb(255 85 0 / 0.55);
-}
-
-.sc-st-preset__row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: 6px;
 }
 
-.sc-st-preset__name {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.sc-st-preset__tag {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 99px;
-  background: rgb(255 255 255 / 0.08);
-  color: rgb(255 255 255 / 0.72);
-  white-space: nowrap;
-}
-
-.sc-st-preset.is-active .sc-st-preset__tag {
-  background: rgb(255 85 0 / 0.25);
-  color: #ffb188;
-}
-
-.sc-st-preset__desc {
-  margin: 0;
-  font-size: 11px;
-  line-height: 1.3;
-  color: rgb(255 255 255 / 0.5);
-}
-
-.sc-studio__work {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(260px, 0.75fr);
-  gap: 12px;
-  align-items: start;
-}
-
-.sc-st-tabs {
-  display: flex;
+.daw-style {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  margin-bottom: 12px;
-}
-
-.sc-st-tabs button {
-  padding: 7px 14px;
-  border-radius: 10px;
-  border: 1px solid rgb(255 255 255 / 0.08);
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--shell-line);
   background: transparent;
-  color: rgb(255 255 255 / 0.6);
+  color: var(--ui-muted);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  transition: background 140ms var(--ease-snap), color 140ms var(--ease-snap), border-color 140ms var(--ease-snap);
 }
 
-.sc-st-tabs button.is-on {
-  background: rgb(255 255 255 / 0.12);
-  border-color: rgb(255 255 255 / 0.2);
-  color: #ffffff;
+.daw-style:hover {
+  background: rgb(var(--ink) / 0.06);
+  color: var(--ui-text);
+  border-color: var(--shell-line-hi);
 }
 
-.sc-st-rack {
+.daw-style.is-active {
+  background: rgb(var(--accent-rgb) / 0.14);
+  border-color: rgb(var(--accent-rgb) / 0.52);
+  color: var(--ui-text);
+}
+
+.daw-style__tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--ui-subtle);
+}
+
+.daw-style.is-active .daw-style__tag {
+  color: var(--color-accent-hover);
+}
+
+.daw__recipe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ui-subtle);
+  min-height: 18px;
+}
+
+.daw__status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ui-muted);
+}
+
+/* 4. Main DAW Console (flat architectural hairline split — zero nested cards) */
+.daw__console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 28px;
+  padding-top: 16px;
+  align-items: start;
+}
+
+.daw-deck {
+  min-width: 0;
+}
+
+.daw-deck__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.daw-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgb(var(--ink) / 0.045);
+  border: 1px solid var(--shell-line);
+}
+
+.daw-tabs button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms var(--ease-snap), color 140ms var(--ease-snap);
+}
+
+.daw-tabs button.is-on {
+  background: var(--ui-seg-active);
+  color: var(--ui-text);
+  box-shadow: var(--ui-seg-shadow);
+}
+
+.daw-deck__tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.daw-inline-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ui-muted);
+}
+
+.daw-inline-ctrl input[type="range"] {
+  width: 78px;
+  accent-color: var(--color-accent);
+}
+
+.daw-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ui-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: color 140ms var(--ease-snap), background 140ms var(--ease-snap);
+}
+
+.daw-link-btn:hover {
+  color: var(--ui-text);
+  background: rgb(var(--ink) / 0.06);
+}
+
+/* Channel Rack with 4-beat grouping */
+.daw-rack {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-.sc-st-row {
+.daw-ruler {
   display: grid;
-  grid-template-columns: 184px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-columns: 186px minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 2px;
+}
+
+.daw-ruler__beats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ui-subtle);
+}
+
+.daw-row {
+  display: grid;
+  grid-template-columns: 186px minmax(0, 1fr);
+  gap: 14px;
   align-items: center;
 }
 
-.sc-st-row.is-muted {
-  opacity: 0.45;
+.daw-row.is-muted {
+  opacity: 0.38;
 }
 
-.sc-st-row__head {
+.daw-chan {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
+  height: 36px;
+  padding: 0 8px 0 6px;
+  border-radius: 8px;
+  background: rgb(var(--ink) / 0.03);
 }
 
-.sc-st-mute {
-  width: 10px;
-  height: 10px;
-  border-radius: 99px;
+.daw-mute {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
   border: 0;
   padding: 0;
-  background: rgb(255 255 255 / 0.18);
+  background: rgb(var(--ink) / 0.18);
   cursor: pointer;
   flex-shrink: 0;
 }
 
-.sc-st-mute.is-on {
-  background: #4ade80;
+.daw-mute.is-on {
+  background: rgb(var(--ok));
 }
 
-.sc-st-row__label {
+.daw-chan__code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ui-subtle);
+  width: 24px;
+  flex-shrink: 0;
+}
+
+.daw-chan__name {
+  flex: 1;
+  min-width: 0;
   font-size: 12px;
   font-weight: 600;
-  flex: 1;
-  white-space: nowrap;
+  color: var(--ui-text);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.sc-st-mini-vol {
-  width: 52px;
-  accent-color: #ffffff;
+.daw-chan__vol {
+  width: 44px;
+  accent-color: rgb(var(--ink));
+  flex-shrink: 0;
 }
 
-.sc-st-steps {
+.daw-groups {
   display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.sc-st-pad {
-  height: 30px;
+.daw-grp {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.daw-pad {
+  height: 36px;
   border-radius: 6px;
-  border: 1px solid rgb(255 255 255 / 0.07);
-  background: rgb(255 255 255 / 0.035);
+  border: 1px solid rgb(var(--ink) / 0.06);
+  background: rgb(var(--ink) / 0.035);
   cursor: pointer;
   padding: 0;
   transition: background 90ms ease, border-color 90ms ease;
 }
 
-.sc-st-pad.is-beat {
-  background: rgb(255 255 255 / 0.075);
+.daw-pad.is-downbeat {
+  background: rgb(var(--ink) / 0.075);
 }
 
-.sc-st-pad.is-on {
-  background: rgb(255 255 255 / 0.88);
-  border-color: #ffffff;
+.daw-pad:hover {
+  border-color: var(--shell-line-hi);
+  background: rgb(var(--ink) / 0.12);
 }
 
-.sc-st-pad.is-now {
-  box-shadow: 0 0 0 1.5px #ff5500;
+.daw-pad.is-on {
+  background: rgb(var(--ink) / 0.88);
+  border-color: rgb(var(--ink) / 0.92);
 }
 
-.sc-st-pad.is-on.is-now {
-  background: #ff5500;
-  border-color: #ff5500;
+.daw-pad.is-now {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
 }
 
-.sc-st-piano {
+.daw-pad.is-on.is-now {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+/* Piano Roll */
+.daw-piano {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.sc-st-prow {
+.daw-prow {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 6px;
   align-items: center;
 }
 
-.sc-st-pkey {
-  height: 22px;
-  border-radius: 5px;
-  border: 1px solid rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.9);
-  color: #111115;
-  font-size: 10px;
+.daw-pkey {
+  height: 19px;
+  border-radius: 4px;
+  border: 1px solid var(--shell-line);
+  background: rgb(var(--ink) / 0.88);
+  color: rgb(var(--paper));
+  font-family: var(--font-mono);
+  font-size: 9.5px;
   font-weight: 700;
   cursor: pointer;
   padding: 0;
 }
 
-.sc-st-prow.is-black .sc-st-pkey {
-  background: #1b1b22;
-  color: rgb(255 255 255 / 0.82);
+.daw-prow.is-black .daw-pkey {
+  background: rgb(var(--surface-hi));
+  color: var(--ui-muted);
 }
 
-.sc-st-psteps {
+.daw-psteps {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
-  gap: 3px;
+  gap: 2px;
 }
 
-.sc-st-ppad {
-  height: 20px;
-  border-radius: 4px;
-  border: 1px solid rgb(255 255 255 / 0.05);
-  background: rgb(255 255 255 / 0.025);
+.daw-ppad {
+  height: 19px;
+  border-radius: 3px;
+  border: 1px solid rgb(var(--ink) / 0.045);
+  background: rgb(var(--ink) / 0.025);
   cursor: pointer;
   padding: 0;
 }
 
-.sc-st-ppad.is-beat {
-  background: rgb(255 255 255 / 0.06);
+.daw-ppad.is-downbeat {
+  background: rgb(var(--ink) / 0.06);
 }
 
-.sc-st-ppad.is-on {
-  background: #ff5500;
-  border-color: #ff7b38;
+.daw-ppad.is-on {
+  background: var(--color-accent);
+  border-color: var(--color-accent-hover);
 }
 
-.sc-st-ppad.is-now {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.65);
+.daw-ppad.is-now {
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.72);
 }
 
-.sc-st-mixer {
+/* Right FX Rack — hairline column divider, zero boxy card border */
+.daw-fx {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+  padding-left: 22px;
+  border-left: 1px solid var(--shell-line);
 }
 
-.sc-st-fx {
+.daw-fx__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+
+.daw-fx__sep {
+  height: 1px;
+  background: var(--shell-line);
+  margin: 2px 0;
+}
+
+.daw-fx__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.daw-param {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 12px;
-  color: rgb(255 255 255 / 0.78);
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--ui-muted);
 }
 
-.sc-st-fx__top {
+.daw-param__row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 6px;
 }
 
-.sc-st-fx__val {
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: rgb(255 255 255 / 0.56);
-}
-
-.sc-st-fx input[type="range"] {
+.daw-param input[type="range"] {
   width: 100%;
-  accent-color: #ff5500;
+  accent-color: var(--color-accent);
+  margin: 0;
 }
 
-@media (max-width: 1100px) {
-  .sc-st-preset-grid {
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+@media (max-width: 1040px) {
+  .daw__console {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .daw-fx {
+    padding-left: 0;
+    padding-top: 16px;
+    border-left: 0;
+    border-top: 1px solid var(--shell-line);
   }
 }
 
-@media (max-width: 980px) {
-  .sc-studio__deck,
-  .sc-studio__work {
+@media (max-width: 780px) {
+  .daw__meter-strip {
     grid-template-columns: 1fr;
   }
 
-  .sc-st-row {
-    grid-template-columns: 132px minmax(0, 1fr);
+  .daw-spec {
+    width: 100%;
+  }
+
+  .daw-ruler,
+  .daw-row {
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .daw-chan__vol {
+    display: none;
   }
 }

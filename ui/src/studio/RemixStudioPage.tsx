@@ -15,6 +15,7 @@ import {
 import './RemixStudioPage.css';
 
 const DEFAULT_PRESET = REMIX_PRESETS[0]!;
+const STEP_GROUPS = [0, 4, 8, 12] as const;
 
 function defaultMuted(): Record<ChannelId, boolean> {
   return { kick: false, snare: false, hat: false, cowbell: false, bass: false, lead: false };
@@ -85,7 +86,6 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     [bpm, swing, kickPitch, activePattern, melody, bassNotes, muted, volumes, fx],
   );
 
-  // Lazy-create Web Audio engine once
   useEffect(() => {
     const engine = new RemixAudioEngine();
     engineRef.current = engine;
@@ -95,12 +95,10 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     };
   }, []);
 
-  // Push live state changes into audio graph smoothly without restarting playback
   useEffect(() => {
     engineRef.current?.syncState(liveState);
   }, [liveState]);
 
-  // Live spectrum visualizer via project's startVisibleRaf (zero raw rAF)
   useEffect(() => {
     if (!playing) return undefined;
     const freqData = new Uint8Array(64);
@@ -117,13 +115,13 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
-      const bars = 36;
-      const gap = 3;
+      const bars = 32;
+      const gap = 2;
       const bw = Math.max(2, (w - gap * (bars - 1)) / bars);
       for (let i = 0; i < bars; i += 1) {
         const val = (freqData[i] ?? 0) / 255;
-        const bh = Math.max(3, val * (h - 4));
-        ctx.fillStyle = val > 0.68 ? '#ff5500' : `rgba(255,255,255,${(0.22 + val * 0.65).toFixed(2)})`;
+        const bh = Math.max(2, val * (h - 2));
+        ctx.fillStyle = val > 0.66 ? '#ff5500' : `rgba(255,255,255,${(0.24 + val * 0.62).toFixed(2)})`;
         ctx.fillRect(i * (bw + gap), h - bh, bw, bh);
       }
     });
@@ -144,7 +142,7 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
       }));
       setMelody([...preset.melody]);
       setBassNotes([...preset.bassNotes]);
-      setStatusMsg(`Применён стиль: ${preset.name} (${preset.tag})`);
+      setStatusMsg(`${preset.name} • ${preset.bpm} BPM`);
     },
     [patternSlot],
   );
@@ -153,7 +151,6 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     const pool = REMIX_PRESETS.filter((p) => p.id !== activePreset);
     const pick = pool[Math.floor(Math.random() * pool.length)] ?? DEFAULT_PRESET;
     const nextPat = clonePattern(pick.pattern);
-    // Subtle procedural drum fill variation
     if (Math.random() > 0.4) nextPat.hat[15] = true;
     if (Math.random() > 0.5) nextPat.kick[13] = !nextPat.kick[13];
     const scaleNotes = [60, 62, 63, 65, 67, 68, 70, 72];
@@ -179,7 +176,7 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     setPatterns((prev) => ({ ...prev, [patternSlot]: nextPat }));
     setMelody(nextMelody);
     setBassNotes([...pick.bassNotes]);
-    setStatusMsg(`AI Авто-Ремикс: сгенерирована версия ${pick.name} • ${pick.bpm} BPM`);
+    setStatusMsg(`AI → ${pick.name} • ${pick.bpm} BPM`);
   }, [activePreset, patternSlot]);
 
   const togglePlay = useCallback(() => {
@@ -202,9 +199,9 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     try {
       const info = await engineRef.current.loadFile(file);
       setTrackInfo(info);
-      setStatusMsg(`Загружен трек: ${info.name} (${fmtDur(info.duration)})`);
+      setStatusMsg(`${info.name} • ${fmtDur(info.duration)}`);
     } catch {
-      setStatusMsg('Не удалось прочитать аудиофайл. Попробуй MP3, WAV или OGG.');
+      setStatusMsg('Ошибка чтения файла — выбери MP3, WAV или OGG');
     } finally {
       setLoadingFile(false);
     }
@@ -214,7 +211,7 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     const engine = engineRef.current;
     if (!engine || exporting) return;
     setExporting(true);
-    setStatusMsg('Рендерю микс в .WAV...');
+    setStatusMsg('Рендер WAV...');
     try {
       const blob = await engine.exportWav(liveState, 8);
       const url = URL.createObjectURL(blob);
@@ -224,9 +221,9 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
       a.download = `${base}-${activePreset}-${bpm}bpm.wav`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setStatusMsg(`Готово! Экспортирован WAV (${activePreset}, ${bpm} BPM).`);
+      setStatusMsg(`Сохранено: ${base}-${activePreset}.wav`);
     } catch {
-      setStatusMsg('Ошибка при экспорте WAV.');
+      setStatusMsg('Ошибка при экспорте WAV');
     } finally {
       setExporting(false);
     }
@@ -266,15 +263,31 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
     [patternSlot],
   );
 
+  const clearPattern = useCallback(() => {
+    setPatterns((prev) => ({
+      ...prev,
+      [patternSlot]: {
+        kick: Array<boolean>(16).fill(false),
+        snare: Array<boolean>(16).fill(false),
+        hat: Array<boolean>(16).fill(false),
+        cowbell: Array<boolean>(16).fill(false),
+        bass: Array<boolean>(16).fill(false),
+        lead: Array<boolean>(16).fill(false),
+      },
+    }));
+    setStatusMsg(`Паттерн ${patternSlot} очищен`);
+  }, [patternSlot]);
+
   const updateFx = useCallback(<K extends keyof FxParams>(key: K, value: FxParams[K]) => {
     setFx((prev) => ({ ...prev, [key]: value }));
   }, []);
 
   const currentPresetMeta = REMIX_PRESETS.find((p) => p.id === activePreset) ?? DEFAULT_PRESET;
+  const waveBars = trackInfo?.peaks ?? Array.from({ length: 84 }, (_, i) => 0.14 + Math.abs(Math.sin(i * 0.37)) * 0.62);
 
   return (
     <div
-      className="sc-studio"
+      className="daw"
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -282,26 +295,34 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
         if (file) void handleFile(file);
       }}
     >
-      {/* Top Transport Bar */}
-      <header className="sc-studio__bar">
-        <div className="sc-studio__brand">
-          <h1 className="sc-studio__title">Ремикс Студия</h1>
-          <span className="sc-studio__badge">FL MODE</span>
-        </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="audio/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleFile(f);
+          e.target.value = '';
+        }}
+      />
 
-        <div className="sc-studio__transport">
+      {/* 1. Unified Hardware Transport Bar */}
+      <header className="daw__transport">
+        <div className="daw__tgroup">
           <button
             type="button"
-            className={playing ? 'sc-st-play is-on' : 'sc-st-play'}
+            className={playing ? 'daw-play is-on' : 'daw-play'}
             onClick={togglePlay}
-            aria-label={playing ? 'Стоп' : 'Играть'}
+            aria-pressed={playing}
+            aria-label={playing ? 'Остановить' : 'Воспроизвести'}
           >
-            {playing ? <PauseIcon size={16} /> : <PlayIcon size={16} />}
+            {playing ? <PauseIcon size={14} /> : <PlayIcon size={14} />}
             <span>{playing ? 'Стоп' : 'Играть'}</span>
           </button>
 
-          <label className="sc-st-bpm">
-            <span>BPM</span>
+          <div className="daw-readout" aria-label="Темп BPM">
+            <span className="daw-readout__k">BPM</span>
             <input
               type="number"
               min={70}
@@ -309,13 +330,14 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
               value={bpm}
               onChange={(e) => setBpm(Math.max(70, Math.min(210, Number(e.target.value) || 120)))}
             />
-          </label>
+          </div>
 
-          <div className="sc-st-seg" role="group" aria-label="Паттерн">
+          <div className="daw-seg" role="group" aria-label="Паттерн">
             {(['A', 'B'] as const).map((slot) => (
               <button
                 key={slot}
                 type="button"
+                aria-pressed={patternSlot === slot}
                 className={patternSlot === slot ? 'is-on' : ''}
                 onClick={() => setPatternSlot(slot)}
               >
@@ -324,157 +346,172 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             ))}
           </div>
 
-          <button type="button" className="sc-st-btn" onClick={runAiAutoRemix}>
-            <SparklesIcon size={14} />
+          <span className="daw-track-pill" title={trackInfo ? trackInfo.name : currentTrack?.title ?? ''}>
+            {trackInfo
+              ? `${trackInfo.name} · ${fmtDur(trackInfo.duration)}`
+              : currentTrack
+                ? `${currentTrack.artist} — ${currentTrack.title}`
+                : 'Демо-луп (FL Synth)'}
+          </span>
+        </div>
+
+        <div className="daw__tgroup">
+          <button
+            type="button"
+            className="daw-btn"
+            disabled={loadingFile}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <UploadIcon size={13} />
+            <span>{loadingFile ? 'Загрузка…' : 'Аудиофайл'}</span>
+          </button>
+
+          {trackInfo && (
+            <button
+              type="button"
+              className="daw-btn is-quiet"
+              onClick={() => {
+                engineRef.current?.clearTrack();
+                setTrackInfo(null);
+                setStatusMsg('Файл убран');
+              }}
+            >
+              Сброс
+            </button>
+          )}
+
+          <button type="button" className="daw-btn" onClick={runAiAutoRemix}>
+            <SparklesIcon size={13} />
             <span>AI Ремикс</span>
           </button>
 
           <button
             type="button"
-            className="sc-st-btn is-primary"
+            className="daw-btn is-accent"
             disabled={exporting}
             onClick={() => void handleExport()}
           >
-            <DownloadIcon size={14} />
-            <span>{exporting ? 'Рендер...' : 'Экспорт WAV'}</span>
+            <DownloadIcon size={13} />
+            <span>{exporting ? 'Рендер…' : 'Экспорт WAV'}</span>
           </button>
         </div>
       </header>
 
-      {/* Track Loader + Waveform + Live Spectrum */}
-      <section className="sc-studio__deck">
-        <div className="sc-st-card sc-st-track">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void handleFile(f);
-              e.target.value = '';
-            }}
-          />
-          <div className="sc-st-track__top">
-            <div className="sc-st-track__meta">
-              <div className="sc-st-track__name">
-                {trackInfo ? trackInfo.name : currentTrack ? `${currentTrack.artist} — ${currentTrack.title}` : 'Встроенный бит-проект (без аудиофайла)'}
-              </div>
-              <div className="sc-st-track__sub">
-                {trackInfo
-                  ? `Локальный файл • ${fmtDur(trackInfo.duration)} • перетащи другой MP3/WAV/OGG`
-                  : 'Перетащи MP3/WAV/OGG или выбери файл, чтобы ремиксить его целиком с 8D, замедлением и битом'}
-              </div>
-            </div>
-            <div className="sc-st-track__acts">
+      {/* 2. Waveform + Live Spectrum Strip */}
+      <section className="daw__meter-strip">
+        <div className="daw-wave" aria-hidden="true">
+          {waveBars.map((peak, i) => {
+            const active = playing && Math.floor((step / 16) * waveBars.length) === i;
+            const past = playing && i < Math.floor((step / 16) * waveBars.length);
+            return (
+              <span
+                key={i}
+                className={active ? 'is-now' : past ? 'is-past' : ''}
+                style={{ height: `${Math.max(14, Math.round(peak * 100))}%` }}
+              />
+            );
+          })}
+        </div>
+        <canvas ref={specCanvasRef} width={220} height={46} className="daw-spec" aria-hidden="true" />
+      </section>
+
+      {/* 3. Single-row Style Preset Strip (all 10 styles without bulky card bloat) */}
+      <section className="daw__styles" aria-label="Стили ремикса">
+        <div className="daw-strip" role="tablist">
+          {REMIX_PRESETS.map((preset) => {
+            const active = activePreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={active ? 'daw-style is-active' : 'daw-style'}
+                onClick={() => applyPreset(preset.id)}
+              >
+                <span>{preset.name}</span>
+                <span className="daw-style__tag">{preset.tag}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="daw__recipe">
+          <span>{currentPresetMeta.desc}</span>
+          {statusMsg && <span className="daw__status">{statusMsg}</span>}
+        </div>
+      </section>
+
+      {/* 4. Main DAW Console: Channel Rack / Piano Roll (left) + FX Strip (right) */}
+      <section className="daw__console">
+        <div className="daw-deck">
+          <div className="daw-deck__head">
+            <div className="daw-tabs" role="tablist">
               <button
                 type="button"
-                className="sc-st-btn"
-                disabled={loadingFile}
-                onClick={() => fileInputRef.current?.click()}
+                role="tab"
+                aria-selected={studioTab === 'rack'}
+                className={studioTab === 'rack' ? 'is-on' : ''}
+                onClick={() => setStudioTab('rack')}
               >
-                <UploadIcon size={14} />
-                <span>{loadingFile ? 'Загрузка...' : 'Выбрать файл'}</span>
+                Channel Rack
               </button>
-              {trackInfo && (
-                <button
-                  type="button"
-                  className="sc-st-btn is-ghost"
-                  onClick={() => {
-                    engineRef.current?.clearTrack();
-                    setTrackInfo(null);
-                    setStatusMsg('Трек убран — играет встроенный бит.');
-                  }}
-                >
-                  Сбросить
-                </button>
-              )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={studioTab === 'piano'}
+                className={studioTab === 'piano' ? 'is-on' : ''}
+                onClick={() => setStudioTab('piano')}
+              >
+                Piano Roll
+              </button>
             </div>
-          </div>
-
-          <div className="sc-st-wave" aria-hidden="true">
-            {(trackInfo?.peaks ?? Array.from({ length: 72 }, (_, i) => 0.16 + Math.abs(Math.sin(i * 0.43)) * 0.56)).map(
-              (peak, i) => (
-                <span
-                  key={i}
-                  className={playing && Math.floor((step / 16) * 72) === i ? 'is-hot' : ''}
-                  style={{ height: `${Math.max(12, Math.round(peak * 100))}%` }}
+            <div className="daw-deck__tools">
+              <label className="daw-inline-ctrl">
+                <span>Swing</span>
+                <span className="daw-mono">{Math.round(swing * 100)}%</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={0.35}
+                  step={0.01}
+                  value={swing}
+                  onChange={(e) => setSwing(Number(e.target.value))}
                 />
-              ),
-            )}
-          </div>
-          {statusMsg && <div className="sc-st-status">{statusMsg}</div>}
-        </div>
-
-        <div className="sc-st-card sc-st-spec">
-          <div className="sc-st-spec__head">
-            <span>СПЕКТР</span>
-            <span className="sc-st-spec__tag">{currentPresetMeta.name}</span>
-          </div>
-          <canvas ref={specCanvasRef} width={280} height={84} className="sc-st-spec__cv" />
-          <div className="sc-st-spec__desc">{currentPresetMeta.desc}</div>
-        </div>
-      </section>
-
-      {/* AI Genre Presets Grid (all 10 styles) */}
-      <section className="sc-st-card sc-studio__presets">
-        <div className="sc-st-section-head">
-          <span>Стили ремикса (10 пресетов)</span>
-          <span className="sc-st-muted">Нажми любой стиль — сразу настроит бит, мелодию и эффекты</span>
-        </div>
-        <div className="sc-st-preset-grid">
-          {REMIX_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              className={activePreset === preset.id ? 'sc-st-preset is-active' : 'sc-st-preset'}
-              onClick={() => applyPreset(preset.id)}
-            >
-              <div className="sc-st-preset__row">
-                <span className="sc-st-preset__name">{preset.name}</span>
-                <span className="sc-st-preset__tag">{preset.tag}</span>
-              </div>
-              <p className="sc-st-preset__desc">{preset.desc}</p>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* FL Studio Channel Rack / Piano Roll + Effects Mixer */}
-      <section className="sc-studio__work">
-        <div className="sc-st-card sc-st-rack-card">
-          <div className="sc-st-tabs">
-            <button
-              type="button"
-              className={studioTab === 'rack' ? 'is-on' : ''}
-              onClick={() => setStudioTab('rack')}
-            >
-              Channel Rack (16 шагов)
-            </button>
-            <button
-              type="button"
-              className={studioTab === 'piano' ? 'is-on' : ''}
-              onClick={() => setStudioTab('piano')}
-            >
-              Piano Roll (Мелодия)
-            </button>
+              </label>
+              <button type="button" className="daw-link-btn" onClick={clearPattern}>
+                Очистить
+              </button>
+            </div>
           </div>
 
           {studioTab === 'rack' ? (
-            <div className="sc-st-rack">
+            <div className="daw-rack">
+              {/* Beat Ruler */}
+              <div className="daw-ruler" aria-hidden="true">
+                <div className="daw-ruler__spacer" />
+                <div className="daw-ruler__beats">
+                  {STEP_GROUPS.map((g) => (
+                    <span key={g}>{`BAR ${g / 4 + 1}`}</span>
+                  ))}
+                </div>
+              </div>
+
               {CHANNELS.map((ch) => (
-                <div key={ch.id} className={muted[ch.id] ? 'sc-st-row is-muted' : 'sc-st-row'}>
-                  <div className="sc-st-row__head">
+                <div key={ch.id} className={muted[ch.id] ? 'daw-row is-muted' : 'daw-row'}>
+                  <div className="daw-chan">
                     <button
                       type="button"
-                      className={muted[ch.id] ? 'sc-st-mute' : 'sc-st-mute is-on'}
-                      title={muted[ch.id] ? 'Включить канал' : 'Выключить канал'}
+                      className={muted[ch.id] ? 'daw-mute' : 'daw-mute is-on'}
+                      aria-pressed={!muted[ch.id]}
+                      aria-label={muted[ch.id] ? `Включить ${ch.label}` : `Заглушить ${ch.label}`}
                       onClick={() => setMuted((prev) => ({ ...prev, [ch.id]: !prev[ch.id] }))}
                     />
-                    <span className="sc-st-row__label">{ch.label}</span>
+                    <span className="daw-chan__code">{ch.short}</span>
+                    <span className="daw-chan__name">{ch.label}</span>
                     <input
                       type="range"
-                      className="sc-st-mini-vol"
+                      className="daw-chan__vol"
+                      aria-label={`Громкость ${ch.label}`}
                       min={0}
                       max={1}
                       step={0.02}
@@ -484,48 +521,61 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
                       }
                     />
                   </div>
-                  <div className="sc-st-steps">
-                    {activePattern[ch.id].map((on, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        className={[
-                          'sc-st-pad',
-                          idx % 4 === 0 ? 'is-beat' : '',
-                          on ? 'is-on' : '',
-                          step === idx ? 'is-now' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        aria-label={`${ch.label} шаг ${idx + 1}`}
-                        onClick={() => toggleStep(ch.id, idx)}
-                      />
+
+                  <div className="daw-groups">
+                    {STEP_GROUPS.map((startIdx) => (
+                      <div key={startIdx} className="daw-grp">
+                        {[0, 1, 2, 3].map((off) => {
+                          const idx = startIdx + off;
+                          const on = activePattern[ch.id][idx];
+                          const isNow = step === idx;
+                          return (
+                            <button
+                              key={idx}
+                              type="button"
+                              aria-pressed={on}
+                              aria-label={`${ch.label} шаг ${idx + 1}`}
+                              className={[
+                                'daw-pad',
+                                off === 0 ? 'is-downbeat' : '',
+                                on ? 'is-on' : '',
+                                isNow ? 'is-now' : '',
+                              ]
+                                .filter(Boolean)
+                                .join(' ')}
+                              onClick={() => toggleStep(ch.id, idx)}
+                            />
+                          );
+                        })}
+                      </div>
                     ))}
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="sc-st-piano">
+            <div className="daw-piano">
               {PIANO_NOTES.map((note) => (
-                <div key={note.midi} className={note.black ? 'sc-st-prow is-black' : 'sc-st-prow'}>
+                <div key={note.midi} className={note.black ? 'daw-prow is-black' : 'daw-prow'}>
                   <button
                     type="button"
-                    className="sc-st-pkey"
+                    className="daw-pkey"
                     onClick={() => engineRef.current?.previewNote(note.midi, 'lead')}
                   >
                     {note.label}
                   </button>
-                  <div className="sc-st-psteps">
+                  <div className="daw-psteps">
                     {melody.map((val, idx) => {
                       const active = val === note.midi;
                       return (
                         <button
                           key={idx}
                           type="button"
+                          aria-pressed={active}
+                          aria-label={`${note.label} шаг ${idx + 1}`}
                           className={[
-                            'sc-st-ppad',
-                            idx % 4 === 0 ? 'is-beat' : '',
+                            'daw-ppad',
+                            idx % 4 === 0 ? 'is-downbeat' : '',
                             active ? 'is-on' : '',
                             step === idx ? 'is-now' : '',
                           ]
@@ -542,13 +592,14 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
           )}
         </div>
 
-        {/* Mixer / DSP Effects */}
-        <aside className="sc-st-card sc-st-mixer">
-          <div className="sc-st-section-head">
-            <span>Микшер и эффекты</span>
+        {/* Right: Hairline Master FX Rack */}
+        <aside className="daw-fx" aria-label="Мастер эффекты">
+          <div className="daw-fx__head">
+            <span>Эффекты</span>
+            <span className="daw-mono">{currentPresetMeta.name}</span>
           </div>
 
-          <FxSlider
+          <FxParam
             label="Скорость / Питч"
             value={fx.playbackRate}
             display={`${fx.playbackRate.toFixed(2)}×`}
@@ -557,8 +608,8 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={0.01}
             onChange={(v) => updateFx('playbackRate', v)}
           />
-          <FxSlider
-            label="Перегруз (Drive)"
+          <FxParam
+            label="Перегруз"
             value={fx.distortion}
             display={`${Math.round(fx.distortion * 100)}%`}
             min={0}
@@ -566,8 +617,8 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={0.01}
             onChange={(v) => updateFx('distortion', v)}
           />
-          <FxSlider
-            label="Реверберация"
+          <FxParam
+            label="Реверб"
             value={fx.reverb}
             display={`${Math.round(fx.reverb * 100)}%`}
             min={0}
@@ -575,7 +626,7 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={0.01}
             onChange={(v) => updateFx('reverb', v)}
           />
-          <FxSlider
+          <FxParam
             label="Бас 808"
             value={fx.bassBoost}
             display={`${fx.bassBoost > 0 ? '+' : ''}${fx.bassBoost.toFixed(1)} dB`}
@@ -584,8 +635,8 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={0.5}
             onChange={(v) => updateFx('bassBoost', v)}
           />
-          <FxSlider
-            label="Фильтр (LPF)"
+          <FxParam
+            label="Фильтр LPF"
             value={fx.filterHz}
             display={fx.filterHz >= 1000 ? `${(fx.filterHz / 1000).toFixed(1)} kHz` : `${Math.round(fx.filterHz)} Hz`}
             min={400}
@@ -593,7 +644,7 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={100}
             onChange={(v) => updateFx('filterHz', v)}
           />
-          <FxSlider
+          <FxParam
             label="8D Вращение"
             value={fx.pan8dHz}
             display={fx.pan8dHz < 0.02 ? 'Выкл' : `${fx.pan8dHz.toFixed(2)} Hz`}
@@ -602,8 +653,8 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={0.01}
             onChange={(v) => updateFx('pan8dHz', v)}
           />
-          <FxSlider
-            label="Клубный Чоппер"
+          <FxParam
+            label="Чоппер"
             value={fx.chopper}
             display={`${Math.round(fx.chopper * 100)}%`}
             min={0}
@@ -611,40 +662,36 @@ export const RemixStudioPage = memo(function RemixStudioPage() {
             step={0.01}
             onChange={(v) => updateFx('chopper', v)}
           />
-          <FxSlider
-            label="Свинг"
-            value={swing}
-            display={`${Math.round(swing * 100)}%`}
-            min={0}
-            max={0.35}
-            step={0.01}
-            onChange={setSwing}
-          />
-          <FxSlider
-            label="Громкость трека"
-            value={fx.trackVol}
-            display={`${Math.round(fx.trackVol * 100)}%`}
-            min={0}
-            max={1.2}
-            step={0.02}
-            onChange={(v) => updateFx('trackVol', v)}
-          />
-          <FxSlider
-            label="Громкость бита"
-            value={fx.beatVol}
-            display={`${Math.round(fx.beatVol * 100)}%`}
-            min={0}
-            max={1.2}
-            step={0.02}
-            onChange={(v) => updateFx('beatVol', v)}
-          />
+
+          <div className="daw-fx__sep" />
+
+          <div className="daw-fx__pair">
+            <FxParam
+              label="Трек"
+              value={fx.trackVol}
+              display={`${Math.round(fx.trackVol * 100)}%`}
+              min={0}
+              max={1.2}
+              step={0.02}
+              onChange={(v) => updateFx('trackVol', v)}
+            />
+            <FxParam
+              label="Бит"
+              value={fx.beatVol}
+              display={`${Math.round(fx.beatVol * 100)}%`}
+              min={0}
+              max={1.2}
+              step={0.02}
+              onChange={(v) => updateFx('beatVol', v)}
+            />
+          </div>
         </aside>
       </section>
     </div>
   );
 });
 
-function FxSlider({
+function FxParam({
   label,
   value,
   display,
@@ -662,10 +709,10 @@ function FxSlider({
   onChange: (v: number) => void;
 }) {
   return (
-    <label className="sc-st-fx">
-      <span className="sc-st-fx__top">
+    <label className="daw-param">
+      <span className="daw-param__row">
         <span>{label}</span>
-        <span className="sc-st-fx__val">{display}</span>
+        <span className="daw-mono">{display}</span>
       </span>
       <input
         type="range"
