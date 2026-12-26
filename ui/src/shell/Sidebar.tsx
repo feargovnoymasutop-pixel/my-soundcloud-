@@ -260,7 +260,7 @@ export const Sidebar = memo(function Sidebar() {
           );
         })}
         <SidebarRecapItem collapsed={collapsed} />
-        <SidebarStudioItem collapsed={collapsed} />
+        {import.meta.env.VITE_HIDE_STUDIO !== '1' && <SidebarStudioItem collapsed={collapsed} />}
       </nav>
 
       <div

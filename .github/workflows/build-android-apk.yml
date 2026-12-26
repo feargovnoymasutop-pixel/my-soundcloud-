@@ -1,0 +1,84 @@
+name: Build Android APK (Black Hole, No Remix)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ui/**'
+      - '.github/workflows/build-android-apk.yml'
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build UI without Remix Studio
+        working-directory: ui
+        env:
+          VITE_HIDE_STUDIO: '1'
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          node scripts/inject-android-boot.mjs
+
+      - name: Create Capacitor Android project
+        run: |
+          mkdir -p android-build
+          cd android-build
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          mkdir -p www
+          cp -r ../ui/dist/* www/
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.soundcloud.blackhole",
+            "appName": "SoundCloud BlackHole",
+            "webDir": "www",
+            "backgroundColor": "#05060b",
+            "android": {
+              "allowMixedContent": true,
+              "webContentsDebuggingEnabled": true
+            }
+          }
+          EOF
+          npx cap add android
+          npx cap sync android
+
+      - name: Assemble debug APK
+        working-directory: android-build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Copy & rename APK
+        run: |
+          mkdir -p out-apk
+          cp android-build/android/app/build/outputs/apk/debug/app-debug.apk out-apk/soundcloud-blackhole.apk
+          ls -lh out-apk/soundcloud-blackhole.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soundcloud-blackhole-apk
+          path: out-apk/soundcloud-blackhole.apk
+          retention-days: 14

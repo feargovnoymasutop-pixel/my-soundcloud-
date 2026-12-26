@@ -43,6 +43,10 @@ function renderPage(route: Exclude<RouteMatch, { kind: 'index' }>): ReactNode {
     return <C />;
   }
   if (route.kind === 'studio') {
+    if (import.meta.env.VITE_HIDE_STUDIO === '1') {
+      const C = homePage.sync() ?? homePage.Component;
+      return <C />;
+    }
     const C = studioPage.sync() ?? studioPage.Component;
     return <C />;
   }
