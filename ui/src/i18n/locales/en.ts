@@ -91,6 +91,7 @@ export const en = {
   navOffline: 'Offline',
   navSettings: 'Settings',
   navRecap: 'Recap',
+  navStudio: 'Remix Studio',
   navTrack: 'Track',
   navPlaylist: 'Playlist',
   navArtist: 'Artist',

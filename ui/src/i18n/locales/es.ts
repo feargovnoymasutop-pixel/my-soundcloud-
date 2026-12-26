@@ -93,6 +93,7 @@ export const es: Messages = {
   navOffline: 'Sin conexión',
   navSettings: 'Ajustes',
   navRecap: 'Resumen',
+  navStudio: 'Estudio Remix',
   navTrack: 'Pista',
   navPlaylist: 'Lista',
   navArtist: 'Artista',

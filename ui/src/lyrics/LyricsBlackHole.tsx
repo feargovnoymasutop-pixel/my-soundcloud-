@@ -567,8 +567,8 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         paintStaticBackdrop(bgCanvas, bw, bh);
       }
 
-      // Layer 2: Crisp native WebGL (up to 2048px wide -> razor sharp 3D Sun, Earth, Jupiter, Mars, Moon & BH)
-      const glScale = gates.light ? 0.65 : Math.min(dpr, 2048 / cssW);
+      // Layer 2: Crisp WebGL (up to 1440px wide -> sharp 3D planets & smooth disk with lower VRAM bandwidth)
+      const glScale = gates.light ? 0.55 : Math.min(dpr * 0.9, 1440 / cssW);
       const gw = Math.max(320, Math.round(cssW * glScale));
       const gh = Math.max(200, Math.round(cssH * glScale));
       if (glCanvas.width !== gw || glCanvas.height !== gh) {
@@ -577,8 +577,8 @@ export const LyricsBlackHole = memo(function LyricsBlackHole({
         gl.viewport(0, 0, gw, gh);
       }
 
-      // Layer 3: Crisp curved comet ionization tails & spark trails
-      const fxScale = gates.light ? 0.65 : Math.min(dpr, 1600 / cssW);
+      // Layer 3: Tidal tearing streams (lightweight 960px cap)
+      const fxScale = gates.light ? 0.55 : Math.min(dpr, 960 / cssW);
       const fw = Math.round(cssW * fxScale);
       const fh = Math.round(cssH * fxScale);
       if (fxCanvas.width !== fw || fxCanvas.height !== fh) {

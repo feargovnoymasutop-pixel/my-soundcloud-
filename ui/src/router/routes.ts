@@ -15,6 +15,7 @@ export type PageName =
   | 'discover'
   | 'star'
   | 'recap'
+  | 'studio'
   | 'settings'
   | 'chats'
   | 'login';
@@ -40,6 +41,7 @@ export type RouteMatch =
   | { kind: 'discover'; page: 'discover' }
   | { kind: 'star'; page: 'star' }
   | { kind: 'recap'; page: 'recap' }
+  | { kind: 'studio'; page: 'studio' }
   | { kind: 'settings'; page: 'settings' }
   | { kind: 'chats'; page: 'chats'; id?: string }
   | { kind: 'chatStorage'; page: 'chats' };
@@ -131,6 +133,8 @@ export function matchRoute(rawPathname: string): RouteMatch {
       return { kind: 'star', page: 'star' };
     case 'recap':
       return { kind: 'recap', page: 'recap' };
+    case 'studio':
+      return { kind: 'studio', page: 'studio' };
     case 'settings':
       return { kind: 'settings', page: 'settings' };
     case 'chats':

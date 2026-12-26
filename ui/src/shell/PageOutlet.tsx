@@ -19,6 +19,7 @@ import {
   searchPage,
   settingsPage,
   starPage,
+  studioPage,
   trackPage,
   userPage,
 } from './lazyPages';
@@ -39,6 +40,10 @@ function renderPage(route: Exclude<RouteMatch, { kind: 'index' }>): ReactNode {
   }
   if (route.kind === 'recap') {
     const C = recapPage.sync() ?? recapPage.Component;
+    return <C />;
+  }
+  if (route.kind === 'studio') {
+    const C = studioPage.sync() ?? studioPage.Component;
     return <C />;
   }
   if (route.kind === 'search') {

@@ -48,6 +48,8 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const linesRef = useRef(lines);
   linesRef.current = lines;
+  const emphasisSetRef = useRef(emphasisSet);
+  emphasisSetRef.current = emphasisSet;
   const activeRef = useRef(-1);
   const wordRef = useRef<number | null>(null);
   const progressRef = useRef(0);
@@ -237,7 +239,8 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
 
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, 1600 / Math.max(1, vw));
+      // Capped low-bandwidth canvas (max 960px wide) keeps WebView2 locked smooth during vortex suction
+      const dpr = Math.min(window.devicePixelRatio || 1, 1, 960 / Math.max(1, vw));
       const tw = Math.max(1, Math.round(vw * dpr));
       const th = Math.max(1, Math.round(vh * dpr));
       if (canvas.width !== tw || canvas.height !== th) {
@@ -336,9 +339,14 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
       }
     };
 
+    let lastSuckDraw = 0;
     const ensureSuckRaf = () => {
       if (stopSuckRaf || isOffScreen()) return;
-      stopSuckRaf = startVisibleRaf(drawSuckFrame);
+      stopSuckRaf = startVisibleRaf((ts) => {
+        if (ts - lastSuckDraw < 33) return;
+        lastSuckDraw = ts;
+        drawSuckFrame(ts);
+      });
     };
 
     const applyActive = (active: LyricsActive | undefined) => {
@@ -372,11 +380,6 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
             const bhY = vh * 0.5 + 0.04 * unit;
 
             const lineRect = prevEl.getBoundingClientRect();
-            const rawChars = Array.from(prevEl.querySelectorAll<HTMLElement>('.lyric-char'));
-            const sources =
-              rawChars.length > 0 && rawChars.length <= 48
-                ? rawChars
-                : Array.from(prevEl.querySelectorAll<HTMLElement>('.lyric-word'));
 
             if (!cachedFont || Math.abs(vw - lastMeasureW) > 12) {
               const cs = window.getComputedStyle(prevEl);
@@ -390,41 +393,25 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
             const font = cachedFont;
             const accent = cachedAccent;
 
+            // Single layout read + word-level sprites (max 10) eliminates 48x forced reflow stalls!
             type RawPiece = { text: string; cx: number; cy: number; dist: number; isKey: boolean };
             const rawPieces: RawPiece[] = [];
-
-            if (sources.length > 0) {
-              for (const node of sources) {
-                const text = node.textContent ?? '';
-                if (!text.trim()) continue;
-                const r = node.getBoundingClientRect();
-                if (r.width === 0 || r.height === 0) continue;
-                const cx = r.left + r.width * 0.5;
-                const cy = r.top + r.height * 0.5;
-                rawPieces.push({
-                  text,
-                  cx,
-                  cy,
-                  dist: Math.hypot(bhX - cx, bhY - cy),
-                  isKey: node.classList.contains('is-key') || Boolean(node.closest('.is-key')),
-                });
-              }
-            } else {
-              const words = prevLine.text.trim().split(/\s+/).slice(0, 12);
-              const w = Math.max(120, Math.min(lineRect.width, vw - lineRect.left - 24));
-              const step = w / Math.max(1, words.length);
-              words.forEach((word, wi) => {
-                const cx = lineRect.left + wi * step + step * 0.5;
-                const cy = lineRect.top + Math.min(lineRect.height, 48) * 0.5;
-                rawPieces.push({
-                  text: word,
-                  cx,
-                  cy,
-                  dist: Math.hypot(bhX - cx, bhY - cy),
-                  isKey: false,
-                });
+            const words = prevLine.text.trim().split(/\s+/).slice(0, 10);
+            const wSpan = Math.max(120, Math.min(lineRect.width, vw - lineRect.left - 32));
+            const step = wSpan / Math.max(1, words.length);
+            const cy = lineRect.top + Math.min(lineRect.height, 54) * 0.5;
+            words.forEach((word, wi) => {
+              const cx = lineRect.left + wi * step + step * 0.5;
+              const emph = emphasisSetRef.current;
+              const isKey = emph ? emph.has(word.toLowerCase().replace(/[^a-zа-яё0-9]/gi, '')) : false;
+              rawPieces.push({
+                text: word,
+                cx,
+                cy,
+                dist: Math.hypot(bhX - cx, bhY - cy),
+                isKey,
               });
-            }
+            });
 
             if (rawPieces.length > 0) {
               let minDist = Infinity;
@@ -464,7 +451,8 @@ export const SyncedLyricsView = memo(function SyncedLyricsView({
                 };
               });
 
-              if (suckGroups.length >= 2) suckGroups.shift();
+              // Keep at most 1 active flying group so WebView2 stays locked silky smooth
+              suckGroups.length = 0;
               suckGroups.push({
                 startTs: performance.now(),
                 maxEndMs,

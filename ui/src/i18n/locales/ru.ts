@@ -93,6 +93,7 @@ export const ru: Messages = {
   navOffline: 'Офлайн',
   navSettings: 'Настройки',
   navRecap: 'Итоги',
+  navStudio: 'Ремикс',
   navTrack: 'Трек',
   navPlaylist: 'Плейлист',
   navArtist: 'Исполнитель',

@@ -91,6 +91,7 @@ export const ar = {
   navOffline: 'دون اتصال',
   navSettings: 'الإعدادات',
   navRecap: 'الملخص',
+  navStudio: 'استوديو ريمكس',
   navTrack: 'مقطع',
   navPlaylist: 'قائمة تشغيل',
   navArtist: 'فنان',

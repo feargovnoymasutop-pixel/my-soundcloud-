@@ -93,6 +93,7 @@ export const ko: Messages = {
   navOffline: '오프라인',
   navSettings: '설정',
   navRecap: '리캡',
+  navStudio: '리믹스 스튜디오',
   navTrack: '트랙',
   navPlaylist: '플레이리스트',
   navArtist: '아티스트',

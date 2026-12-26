@@ -93,6 +93,7 @@ export const fr: Messages = {
   navOffline: 'Hors ligne',
   navSettings: 'Paramètres',
   navRecap: 'Bilan',
+  navStudio: 'Studio Remix',
   navTrack: 'Titre',
   navPlaylist: 'Playlist',
   navArtist: 'Artiste',

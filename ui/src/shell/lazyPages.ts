@@ -36,6 +36,9 @@ export const momentsPage = makeLazy<Record<string, never>>('moments', () =>
 export const recapPage = makeLazy<Record<string, never>>('recap', () =>
   import('../recap').then((m) => ({ default: m.RecapPage })),
 );
+export const studioPage = makeLazy<Record<string, never>>('studio', () =>
+  import('../studio').then((m) => ({ default: m.RemixStudioPage })),
+);
 export const searchPage = makeLazy<Record<string, never>>('search', () =>
   import('../search').then((m) => ({ default: m.SearchPage })),
 );
@@ -95,6 +98,8 @@ export function preloadRoute(pathname: string): Promise<unknown> {
       return momentsPage.load();
     case 'recap':
       return recapPage.load();
+    case 'studio':
+      return studioPage.load();
     case 'search':
       return searchPage.load();
     case 'library':

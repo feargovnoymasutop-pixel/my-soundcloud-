@@ -19,6 +19,7 @@ import {
   SearchIcon,
   SettingsIcon,
   SidebarToggleIcon,
+  SlidersIcon,
   SparklesIcon,
   StarIcon,
 } from '../ui';
@@ -68,6 +69,24 @@ const SidebarRecapItem = memo(function SidebarRecapItem({ collapsed }: { collaps
     >
       <span className="sh-row__icon">
         <SparklesIcon size={17} />
+      </span>
+      <span className={collapsed ? 'sh-row__label is-collapsed' : 'sh-row__label'}>{label}</span>
+    </NavLink>
+  );
+});
+
+const SidebarStudioItem = memo(function SidebarStudioItem({ collapsed }: { collapsed: boolean }) {
+  const t = useT();
+  const label = t('navStudio');
+  return (
+    <NavLink
+      to="/studio"
+      data-ui="nav-item"
+      title={collapsed ? label : undefined}
+      className="sh-row nav-row"
+    >
+      <span className="sh-row__icon">
+        <SlidersIcon size={17} />
       </span>
       <span className={collapsed ? 'sh-row__label is-collapsed' : 'sh-row__label'}>{label}</span>
     </NavLink>
@@ -241,6 +260,7 @@ export const Sidebar = memo(function Sidebar() {
           );
         })}
         <SidebarRecapItem collapsed={collapsed} />
+        <SidebarStudioItem collapsed={collapsed} />
       </nav>
 
       <div

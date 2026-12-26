@@ -93,6 +93,7 @@ export const tr: Messages = {
   navOffline: 'Çevrimdışı',
   navSettings: 'Ayarlar',
   navRecap: 'Özet',
+  navStudio: 'Remix Stüdyo',
   navTrack: 'Parça',
   navPlaylist: 'Liste',
   navArtist: 'Sanatçı',

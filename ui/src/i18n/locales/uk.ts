@@ -91,6 +91,7 @@ export const uk = {
   navOffline: 'Офлайн',
   navSettings: 'Налаштування',
   navRecap: 'Підсумки',
+  navStudio: 'Ремікс',
   navTrack: 'Трек',
   navPlaylist: 'Плейлист',
   navArtist: 'Виконавець',
